@@ -2,7 +2,7 @@
 
 A DeepSeek Harness (DSH) plugin that adds a **Reports** entry to the left sidebar. Employees set when their daily and weekly reports should be finished; DSH writes them from the employee's own work log, stores Markdown files locally, and notifies the boss only under the employee's chosen consent mode.
 
-**Version:** 1.2.0 · **DSH:** `^0.3.0-rc.3` · **Node:** 20+ · **No native dependencies or install scripts.**
+**Version:** 1.2.0 · **DSH:** `^0.3.0-rc.3 || >=0.4.0-rc.1 <0.5.0-0` · **Node:** 20+ · **No native dependencies or install scripts.**
 
 ![Dashboard](assets/screenshots/dashboard.png)
 
@@ -97,6 +97,6 @@ All screenshots use fictional demo data (`林晓` / `王总`).
 node tests/core.test.mjs
 ```
 
-15 tests cover time-zone and schedule logic, independent daily/weekly delivery, manual consent, DingTalk signing, WeCom/Feishu adapter validation, pre-authorized auto-send, retry/backoff, reminders, and channel test messages. UI smoke tests are run against DSH Desktop 0.3.0-rc.5.
+15 tests cover time-zone and schedule logic, independent daily/weekly delivery, manual consent, DingTalk signing, WeCom/Feishu adapter validation, pre-authorized auto-send, retry/backoff, reminders, and channel test messages. UI smoke tests are run against DSH Desktop 0.3.0-rc.5 and 0.4.0-rc.1.
 
 License: MIT.
