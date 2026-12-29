@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ReportHub, HubError } from './core.js';
+import { getConnectorStatuses } from './connectors.js';
 
 export const name = 'dsh-report-hub';
 export const inject = ['webServer', 'llm', 'tools'];
@@ -263,6 +264,11 @@ export function apply(ctx, config = {}) {
       }
       if (req.method === 'GET' && action === 'health') {
         sendJson(res, 200, { ok: true, data: { status: 'ready', now: hub.now().toISOString() } });
+        return;
+      }
+      if (req.method === 'GET' && action === 'connectors/status') {
+        const data = await getConnectorStatuses({ force: url.searchParams.get('refresh') === '1' });
+        sendJson(res, 200, { ok: true, data });
         return;
       }
       if (req.method !== 'POST') {
