@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHmac, randomUUID } from 'node:crypto';
+import { sendViaConnector } from './connectors.js';
 
 export const TIME_ZONE = 'Asia/Shanghai';
 export const KIND_LABEL = { daily: '日报', weekly: '周报' };
@@ -255,8 +256,26 @@ function noSourceMessage(kind) {
     : '本周还没有工作记录或已完成的日报。请先填写工作记录，再点击「写周报」。';
 }
 
+function deliveryModeFor(channel) {
+  if (channel === 'feishu' || channel === 'dingtalk' || channel === 'wecom') return `${channel}-webhook`;
+  return channel || 'demo';
+}
+
+function deliveryProviderLabel(channel) {
+  if (channel === 'dingtalk-connector') return '钉钉连接器';
+  if (channel === 'wecom-connector') return '企业微信连接器';
+  if (channel === 'feishu-connector') return '飞书连接器';
+  if (channel === 'dingtalk-webhook' || channel === 'dingtalk') return '钉钉';
+  if (channel === 'wecom-webhook' || channel === 'wecom') return '企业微信';
+  if (channel === 'feishu-webhook' || channel === 'feishu') return '飞书';
+  return '通知渠道';
+}
+
+const CONNECTOR_CHANNELS = ['dingtalk-connector', 'wecom-connector', 'feishu-connector'];
+const ALL_CHANNELS = ['demo', 'feishu', 'dingtalk', 'wecom', ...CONNECTOR_CHANNELS];
+
 export class ReportHub {
-  constructor({ workspaceRoot, generateText, sendFeishu = deliverToFeishu, sendDingtalk = deliverToDingTalk, sendWecom = deliverToWeCom, now = () => new Date(), logger = console }) {
+  constructor({ workspaceRoot, generateText, sendFeishu = deliverToFeishu, sendDingtalk = deliverToDingTalk, sendWecom = deliverToWeCom, sendConnector = sendViaConnector, now = () => new Date(), logger = console }) {
     if (!workspaceRoot) throw new Error('workspaceRoot is required');
     if (typeof generateText !== 'function') throw new Error('generateText is required');
     this.workspaceRoot = path.resolve(workspaceRoot);
@@ -267,6 +286,7 @@ export class ReportHub {
     this.sendFeishu = sendFeishu;
     this.sendDingtalk = sendDingtalk;
     this.sendWecom = sendWecom;
+    this.sendConnector = sendConnector;
     this.now = now;
     this.logger = logger;
     this._generating = new Set();
@@ -291,6 +311,8 @@ export class ReportHub {
         dingtalkWebhook: '',
         dingtalkSecret: '',
         wecomWebhook: '',
+        connectorTarget: '',
+        connectorTargetKind: 'person',
       },
       reports: {},
       notifications: [],
@@ -406,7 +428,7 @@ export class ReportHub {
 
   _rememberDeliveryReminder(report) {
     const label = KIND_LABEL[report.kind] || '报告';
-    const provider = report.delivery?.channel === 'dingtalk-webhook' ? '钉钉' : report.delivery?.channel === 'wecom-webhook' ? '企业微信' : report.delivery?.channel === 'feishu-webhook' ? '飞书' : '通知渠道';
+    const provider = deliveryProviderLabel(report.delivery?.channel);
     const name = report.employeeName || this.state.settings.employeeName;
     const exhausted = (Number(report.autoRetryCount) || 0) >= 3 || !report.nextAutoRetryAt;
     const reason = report.lastError || '未知错误';
@@ -442,6 +464,7 @@ export class ReportHub {
 
   _activeChannel() {
     const s = this.state.settings;
+    if (CONNECTOR_CHANNELS.includes(s.notifyChannel) && s.connectorTarget) return s.notifyChannel;
     if (s.notifyChannel === 'feishu' && s.feishuWebhook) return 'feishu';
     if (s.notifyChannel === 'dingtalk' && s.dingtalkWebhook) return 'dingtalk';
     if (s.notifyChannel === 'wecom' && s.wecomWebhook) return 'wecom';
@@ -466,7 +489,9 @@ export class ReportHub {
       dingtalkConfigured: Boolean(s.dingtalkWebhook),
       dingtalkSecretConfigured: Boolean(s.dingtalkSecret),
       wecomConfigured: Boolean(s.wecomWebhook),
-      deliveryMode: channel === 'feishu' ? 'feishu-webhook' : channel === 'dingtalk' ? 'dingtalk-webhook' : channel === 'wecom' ? 'wecom-webhook' : 'demo',
+      connectorTarget: s.connectorTarget || '',
+      connectorTargetKind: s.connectorTargetKind || 'person',
+      deliveryMode: deliveryModeFor(channel),
     };
   }
 
@@ -531,7 +556,7 @@ export class ReportHub {
         .slice(0, 40),
       worklog: { date: p.date, dateLabel: p.dateLabel, text: this._readWorklog(p.date) },
       schedule: { dailyAt: next.dailyAt, weeklyAt: next.weeklyAt, timezone: TIME_ZONE },
-      deliveryMode: this._activeChannel() === 'feishu' ? 'feishu-webhook' : this._activeChannel() === 'dingtalk' ? 'dingtalk-webhook' : this._activeChannel() === 'wecom' ? 'wecom-webhook' : 'demo',
+      deliveryMode: deliveryModeFor(this._activeChannel()),
     };
   }
 
@@ -564,7 +589,7 @@ export class ReportHub {
       next.weeklyDay = n;
     }
     if (input.notifyChannel !== undefined) {
-      if (!['demo', 'feishu', 'dingtalk', 'wecom'].includes(input.notifyChannel)) throw new HubError('BAD_CHANNEL', '通知渠道只能是本地演示、飞书、钉钉或企业微信。');
+      if (!ALL_CHANNELS.includes(input.notifyChannel)) throw new HubError('BAD_CHANNEL', '通知渠道只能是本地演示、钉钉/企业微信/飞书连接器或群机器人。');
       next.notifyChannel = input.notifyChannel;
     }
     if (input.autoSend !== undefined) {
@@ -614,12 +639,46 @@ export class ReportHub {
       next.wecomWebhook = v;
       if (input.notifyChannel === undefined) next.notifyChannel = 'wecom';
     }
+    if (input.clearConnector === true) {
+      next.connectorTarget = '';
+      next.connectorTargetKind = 'person';
+      if (CONNECTOR_CHANNELS.includes(next.notifyChannel)) { next.notifyChannel = 'demo'; next.autoSend = false; }
+    } else {
+      if (input.connectorTarget !== undefined) {
+        const v = String(input.connectorTarget ?? '').trim();
+        if (v.length > 80) throw new HubError('BAD_CONNECTOR_TARGET', '连接器收件人或群名称不能超过 80 个字。');
+        next.connectorTarget = v;
+      }
+      if (input.connectorTargetKind !== undefined) {
+        if (!['person', 'group'].includes(input.connectorTargetKind)) {
+          throw new HubError('BAD_CONNECTOR_KIND', '连接器收件人类型只能是个人单聊或群聊。');
+        }
+        next.connectorTargetKind = input.connectorTargetKind;
+      }
+    }
     if (next.notifyChannel === 'feishu' && !next.feishuWebhook) throw new HubError('WEBHOOK_REQUIRED', '已选择飞书通知，请先填写并保存飞书群机器人 Webhook。');
     if (next.notifyChannel === 'dingtalk' && !next.dingtalkWebhook) throw new HubError('WEBHOOK_REQUIRED', '已选择钉钉通知，请先填写并保存钉钉群机器人 Webhook。');
     if (next.notifyChannel === 'wecom' && !next.wecomWebhook) throw new HubError('WEBHOOK_REQUIRED', '已选择企业微信通知，请先填写并保存企业微信群机器人 Webhook。');
+    if (next.notifyChannel === 'feishu-connector') {
+      if (input.connectorTargetKind === 'person') {
+        throw new HubError('BAD_CONNECTOR_KIND', '当前版本飞书连接器只支持发送到群聊；请把收件人类型改为群聊，或改用飞书群机器人 Webhook。');
+      }
+      next.connectorTargetKind = 'group';
+    }
+    if (CONNECTOR_CHANNELS.includes(next.notifyChannel)) {
+      if (!next.connectorTarget) {
+        throw new HubError('CONNECTOR_TARGET_REQUIRED', '已选择 DSH 连接器通知，请先填写并保存收件人或群名称。');
+      }
+      if (next.notifyChannel === 'feishu-connector' && next.connectorTarget.length > 64) {
+        throw new HubError('BAD_CONNECTOR_TARGET', '飞书群名称不能超过 64 个字，请使用飞书里的完整唯一群名。');
+      }
+      if (next.notifyChannel === 'wecom-connector' && next.connectorTargetKind === 'group' && next.connectorTarget === '我') {
+        throw new HubError('BAD_CONNECTOR_TARGET', '企业微信群聊目标不能填“我”，请填写最近会话里的完整群名，或把收件人类型改为单聊。');
+      }
+    }
     if (next.autoSend && next.notifyChannel === 'demo') {
       if (input.autoSend === true) {
-        throw new HubError('CHANNEL_REQUIRED', '自动发送需要先保存钉钉、企业微信或飞书群机器人 Webhook，并选择对应通知渠道。');
+        throw new HubError('CHANNEL_REQUIRED', '自动发送需要先选择并保存有效的通知渠道：DSH 钉钉/企业微信/飞书连接器，或对应的群机器人 Webhook。');
       }
       next.autoSend = false;
     }
@@ -842,14 +901,10 @@ export class ReportHub {
       report.lastError = null;
       return;
     }
-    const provider = channel === 'dingtalk' ? '钉钉' : channel === 'wecom' ? '企业微信' : '飞书';
-    const channelName = channel === 'dingtalk' ? 'dingtalk-webhook' : channel === 'wecom' ? 'wecom-webhook' : 'feishu-webhook';
+    const channelName = deliveryModeFor(channel);
+    const provider = deliveryProviderLabel(channelName);
     try {
-      const result = channel === 'dingtalk'
-        ? await this.sendDingtalk(this.state.settings.dingtalkWebhook, message, { secret: this.state.settings.dingtalkSecret || '' })
-        : channel === 'wecom'
-          ? await this.sendWecom(this.state.settings.wecomWebhook, message)
-          : await this.sendFeishu(this.state.settings.feishuWebhook, message);
+      const result = await this._deliverActive(message);
       report.status = 'sent';
       report.sentAt = this.now().toISOString();
       report.lastError = null;
@@ -861,19 +916,36 @@ export class ReportHub {
     }
   }
 
+  async _deliverActive(message) {
+    const s = this.state.settings;
+    const channel = this._activeChannel();
+    if (CONNECTOR_CHANNELS.includes(channel)) {
+      return this.sendConnector({
+        provider: channel.slice(0, -'-connector'.length),
+        target: s.connectorTarget,
+        kind: s.connectorTargetKind || 'person',
+        text: message,
+      });
+    }
+    if (channel === 'dingtalk') return this.sendDingtalk(s.dingtalkWebhook, message, { secret: s.dingtalkSecret || '' });
+    if (channel === 'wecom') return this.sendWecom(s.wecomWebhook, message);
+    if (channel === 'feishu') return this.sendFeishu(s.feishuWebhook, message);
+    throw new HubError('CHANNEL_NOT_CONFIGURED', '还没有保存有效的通知渠道，请先在右侧选择 DSH 连接器或群机器人并保存。', 400);
+  }
+
   async sendChannelTest() {
     const channel = this._activeChannel();
     if (channel === 'demo') {
-      throw new HubError('CHANNEL_NOT_CONFIGURED', '还没有保存飞书、钉钉或企业微信群机器人配置，请先选择通知渠道并保存 Webhook。', 400);
+      throw new HubError('CHANNEL_NOT_CONFIGURED', '还没有保存有效的通知渠道，请先选择 DSH 连接器并填写收件人，或选择群机器人并保存 Webhook。', 400);
     }
-    const provider = channel === 'dingtalk' ? '钉钉' : channel === 'wecom' ? '企业微信' : '飞书';
-    const message = `【测试】${this.state.settings.employeeName}的日报周报工作台已连接${provider}群机器人。之后员工点同意，老板会收到报告完成通知。`;
+    const isConnector = CONNECTOR_CHANNELS.includes(channel);
+    const shortLabel = channel.startsWith('dingtalk') ? '钉钉' : channel.startsWith('wecom') ? '企业微信' : '飞书';
+    const provider = isConnector ? `${shortLabel}连接器` : shortLabel;
+    const message = isConnector
+      ? `【测试】${this.state.settings.employeeName}的日报周报工作台已通过 DSH 已登录的${shortLabel}连接器连接。之后经员工同意或预先授权，会通过连接器发送报告完成通知。`
+      : `【测试】${this.state.settings.employeeName}的日报周报工作台已连接${shortLabel}群机器人。之后员工点同意，老板会收到报告完成通知。`;
     try {
-      const result = channel === 'dingtalk'
-        ? await this.sendDingtalk(this.state.settings.dingtalkWebhook, message, { secret: this.state.settings.dingtalkSecret || '' })
-        : channel === 'wecom'
-          ? await this.sendWecom(this.state.settings.wecomWebhook, message)
-          : await this.sendFeishu(this.state.settings.feishuWebhook, message);
+      const result = await this._deliverActive(message);
       return { channel, provider, text: message, messageId: result?.messageId || null };
     } catch (err) {
       throw new HubError('TEST_SEND_FAILED', `${provider}测试消息发送失败：${err?.message || err}`, 502);
