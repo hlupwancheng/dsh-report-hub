@@ -151,6 +151,20 @@
     .field-group { display: contents; }
     .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .connector-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .connector-head label { font-size: 11px; color: var(--ink-soft); }
+    .connector-line { display: flex; align-items: center; gap: 8px; }
+    .connector-line input { flex: 1 1 auto; min-width: 0; }
+    .connector-line select { flex: 0 0 108px; width: 108px; }
+    .connector-line select[hidden] { display: none; }
+    .connector-status { display: flex; align-items: flex-start; gap: 7px; padding: 8px 9px; border-radius: 9px; background: #f4efe4; color: var(--ink-soft); font-size: 10px; line-height: 1.6; }
+    .connector-status[hidden] { display: none; }
+    .connector-status .dot { width: 6px; height: 6px; flex: 0 0 auto; margin-top: 5px; border-radius: 50%; background: #b28e54; }
+    .connector-status.ok { background: #e6f1ea; color: #355e4b; }
+    .connector-status.ok .dot { background: #3e8a63; }
+    .connector-status.warn { background: #fbf0d5; color: #7d6020; }
+    .connector-status.warn .dot { background: #bb8a2e; }
+    #refresh-connectors { padding: 4px 9px; font-size: 10px; flex: 0 0 auto; }
     .field.full { grid-column: 1 / -1; }
     .field label { font-size: 11px; color: var(--ink-soft); }
     .field input, .field select { width: 100%; min-width: 0; background: #fbf8f0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; color: var(--ink); font-size: 12px; outline: none; }
@@ -303,7 +317,18 @@
               <div class="field"><label for="s-daily-time">日报完成时间</label><input id="s-daily-time" name="dailyTime" type="time" required></div>
               <div class="field"><label for="s-weekly-day">周报完成日</label><select id="s-weekly-day" name="weeklyDay"><option value="1">周一</option><option value="2">周二</option><option value="3">周三</option><option value="4">周四</option><option value="5">周五</option><option value="6">周六</option><option value="7">周日</option></select></div>
               <div class="field"><label for="s-weekly-time">周报完成时间</label><input id="s-weekly-time" name="weeklyTime" type="time" required></div>
-              <div class="field full"><label for="s-channel">通知渠道</label><select id="s-channel" name="notifyChannel"><option value="demo">本地演示（不真实外发）</option><option value="dingtalk">钉钉群机器人</option><option value="wecom">企业微信群机器人</option><option value="feishu">飞书群机器人</option></select><p class="hint" id="channel-hint">没有配置通知渠道时，同意只会记录在本地，不会真的发给老板。</p></div>
+              <div class="field full"><label for="s-channel">通知渠道</label><select id="s-channel" name="notifyChannel"><option value="demo">本地演示（不真实外发）</option><optgroup label="DSH 已登录连接器（推荐）"><option value="dingtalk-connector">钉钉连接器（DSH 已登录账号）</option><option value="wecom-connector">企业微信连接器（DSH 已登录账号）</option><option value="feishu-connector">飞书连接器（DSH 已登录账号 · 发群聊）</option></optgroup><optgroup label="群机器人 Webhook（兜底）"><option value="dingtalk">钉钉群机器人</option><option value="wecom">企业微信群机器人</option><option value="feishu">飞书群机器人</option></optgroup></select><p class="hint" id="channel-hint">没有配置通知渠道时，同意只会记录在本地，不会真的发给老板。</p></div>
+              <div class="field-group" id="connector-fields" hidden>
+                <div class="field full">
+                  <div class="connector-head"><label for="s-connector-target" id="connector-target-label">收件人</label><button class="btn btn-ghost btn-small" type="button" id="refresh-connectors">重新检测</button></div>
+                  <div class="connector-line">
+                    <select id="s-connector-kind" name="connectorTargetKind" aria-label="收件人类型"></select>
+                    <input id="s-connector-target" name="connectorTarget" maxlength="80" autocomplete="off" placeholder="填写姓名或群名">
+                  </div>
+                  <div class="connector-status" id="connector-status" aria-live="polite"><span class="dot"></span><span>正在检测 DSH 连接器状态…</span></div>
+                  <p class="hint" id="connector-hint"></p>
+                </div>
+              </div>
               <div class="field full"><label for="s-auto-send">发送方式</label><select id="s-auto-send" name="autoSendChoice"><option value="manual">每次生成后由我点同意（默认）</option><option value="auto">到点自动发送给老板（预先授权）</option></select><p class="hint" id="auto-send-hint">默认由你本人在弹窗点同意后才发送。</p></div>
               <div class="field-group" id="feishu-fields" hidden>
                 <div class="field full"><label for="s-webhook">飞书群机器人 Webhook</label><input id="s-webhook" name="feishuWebhook" type="password" autocomplete="new-password" placeholder="粘贴飞书自定义机器人 Webhook"><p class="hint" id="feishu-hint">飞书群自定义机器人的 Webhook。</p></div>
@@ -345,7 +370,17 @@
       'use strict';
       const BASE = '/report-hub/';
       const WEEKDAYS = { 1: '周一', 2: '周二', 3: '周三', 4: '周四', 5: '周五', 6: '周六', 7: '周日' };
-      const CHANNEL_LABEL = { feishu: '飞书', dingtalk: '钉钉', wecom: '企业微信' };
+      const CHANNEL_LABEL = {
+        demo: '本地演示',
+        'dingtalk-connector': '钉钉连接器',
+        'wecom-connector': '企业微信连接器',
+        'feishu-connector': '飞书连接器',
+        'dingtalk': '钉钉群机器人',
+        'wecom': '企业微信群机器人',
+        'feishu': '飞书群机器人',
+      };
+      const SHORT_LABEL = { dingtalk: '钉钉', wecom: '企业微信', feishu: '飞书' };
+      const DEFAULT_CONNECTOR_KIND = { 'dingtalk-connector': 'person', 'wecom-connector': 'person', 'feishu-connector': 'group' };
       let state = null;
       let busyKind = null;
       let actionBusy = false;
@@ -354,6 +389,10 @@
       let worklogDirty = false;
       let knownNoticeIds = null;
       let refreshing = false;
+      let connectorStatuses = null;
+      let connectorStatusCheckedAt = 0;
+      let connectorsLoading = false;
+      let connectorStatusError = '';
       const $ = (sel, root = document) => root.querySelector(sel);
       const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
       const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -470,18 +509,129 @@
         $('#worklog-date').textContent = data.todayLabel;
       }
 
+      function providerForChannel(channel) {
+        const value = String(channel || '');
+        for (const key of Object.keys(SHORT_LABEL)) {
+          if (value === key || value === key + '-connector' || value === key + '-webhook') return key;
+        }
+        return '';
+      }
+      function isConnectorChannel(channel) { return String(channel || '').endsWith('-connector'); }
       function channelLabel(channel) { return CHANNEL_LABEL[channel] || ''; }
       function activeProvider() { return channelLabel(state?.settings.notifyChannel); }
-      function deliveryLabel(channel) { return channel === 'dingtalk-webhook' ? '钉钉' : channel === 'wecom-webhook' ? '企业微信' : '飞书'; }
+      function deliveryLabel(channel) {
+        const provider = providerForChannel(channel);
+        if (!provider) return '通知渠道';
+        return SHORT_LABEL[provider] + (isConnectorChannel(channel) ? '连接器' : '群');
+      }
 
-      function syncChannelFields() {
+      function renderConnectorStatus() {
+        const el = $('#connector-status');
+        if (!el) return;
+        const selected = $('#settings-form').elements.notifyChannel.value;
+        if (!isConnectorChannel(selected)) { el.hidden = true; return; }
+        el.hidden = false;
+        if (connectorsLoading || (!connectorStatuses && !connectorStatusError)) {
+          el.className = 'connector-status';
+          el.innerHTML = '<span class="dot"></span><span>正在检测 DSH 连接器状态…</span>';
+          return;
+        }
+        if (connectorStatusError && !connectorStatuses) {
+          el.className = 'connector-status warn';
+          el.innerHTML = '<span class="dot"></span><span>' + esc(connectorStatusError) + '</span>';
+          return;
+        }
+        const provider = providerForChannel(selected);
+        const info = connectorStatuses?.[provider];
+        const connected = Boolean(info?.connected);
+        el.className = 'connector-status ' + (connected && !info?.warning ? 'ok' : 'warn');
+        el.innerHTML = '<span class="dot"></span><span>' + esc(info?.message || '无法确认连接状态，请到 DSH 插件页检查连接。') + '</span>';
+      }
+
+      async function loadConnectorStatus(force = false) {
+        if (connectorsLoading) return;
+        connectorsLoading = true;
+        const button = $('#refresh-connectors');
+        if (button) { button.disabled = true; button.textContent = '检测中…'; }
+        renderConnectorStatus();
+        try {
+          connectorStatuses = await api('connectors/status' + (force ? '?refresh=1' : ''));
+          connectorStatusError = '';
+          connectorStatusCheckedAt = Date.now();
+        } catch (err) {
+          connectorStatusError = '无法读取 DSH 连接器状态：' + err.message;
+          if (force) toast(connectorStatusError, 'error');
+        } finally {
+          connectorsLoading = false;
+          if (button) { button.disabled = false; button.textContent = '重新检测'; }
+          renderConnectorStatus();
+        }
+      }
+
+      function connectorKindOptions(channel) {
+        if (channel === 'feishu-connector') return [{ value: 'group', label: '群聊' }];
+        if (channel === 'wecom-connector') return [{ value: 'person', label: '单聊' }, { value: 'group', label: '群聊' }];
+        return [{ value: 'person', label: '私聊' }, { value: 'group', label: '群聊' }];
+      }
+
+      function setConnectorKinds(channel, preferred) {
+        const select = $('#s-connector-kind');
+        const options = connectorKindOptions(channel);
+        const wanted = preferred || select.value;
+        select.innerHTML = options.map((option) => '<option value="' + option.value + '">' + option.label + '</option>').join('');
+        select.value = options.some((option) => option.value === wanted) ? wanted : options[0].value;
+        select.hidden = options.length === 1;
+      }
+
+      function connectorCopy(channel, kind) {
+        if (channel === 'dingtalk-connector') {
+          return kind === 'group'
+            ? {
+                label: '群名称（钉钉群名）',
+                placeholder: '填写钉钉群名称',
+                hint: '将使用 DSH 钉钉插件已登录的账号，按群名发送。同名群会报错，不会猜测目标。',
+                channelHint: '推荐：复用 DSH 钉钉插件已登录账号，无需创建群机器人或粘贴 Webhook。',
+              }
+            : {
+                label: '收件人（钉钉姓名/花名）',
+                placeholder: '填写钉钉通讯录里的姓名或花名',
+                hint: '按姓名匹配唯一的钉钉联系人后发私聊；同名多人时会报错，不会猜测收件人。也可先把收件人类型改为群聊。',
+                channelHint: '推荐：复用 DSH 钉钉插件已登录账号，直接给同事发私聊通知，无需创建群机器人。',
+              };
+        }
+        if (channel === 'wecom-connector') {
+          return kind === 'group'
+            ? {
+                label: '群名称（企业微信最近会话）',
+                placeholder: '填写最近会话里的完整群名',
+                hint: '只能发给企业微信智能机器人最近会话里的群，按完整群名精确匹配；找不到或同名时会报错。',
+                channelHint: '复用 DSH 企业微信插件已授权账号。企业微信只允许发给最近会话或自己；无法匹配时请改用群机器人 Webhook。',
+              }
+            : {
+                label: '收件人（“我”或最近单聊名）',
+                placeholder: '填“我”发给自己，或填最近会话里的单聊名称',
+                hint: '填“我”会发给授权人自己；填其他人的单聊名称时，只能匹配企业微信智能机器人最近会话，需先与该机器人有消息往来。',
+                channelHint: '复用 DSH 企业微信插件已授权账号。填“我”可发给自己；其他人或群必须在机器人最近会话里，否则请用群机器人 Webhook。',
+              };
+        }
+        return {
+          label: '群名称（飞书群名）',
+          placeholder: '填写飞书群名称，机器人需已在群内',
+          hint: '当前版本通过飞书连接器按群名查找可见群聊后发送，需要机器人在群内且企业权限允许。个人单聊暂不支持，请用飞书群机器人 Webhook 兜底。',
+          channelHint: '复用 DSH 飞书插件已登录的机器人/用户身份发送到群聊。当前版本不支持连接器私聊；群查询被企业策略拦截时请用 Webhook。',
+        };
+      }
+
+      function syncChannelFields(resetKind = false) {
         if (!state) return;
         const f = $('#settings-form');
         const s = state.settings;
         const selected = f.elements.notifyChannel.value;
+        const connector = isConnectorChannel(selected);
         $('#feishu-fields').hidden = selected !== 'feishu';
         $('#dingtalk-fields').hidden = selected !== 'dingtalk';
         $('#wecom-fields').hidden = selected !== 'wecom';
+        $('#connector-fields').hidden = !connector;
         f.elements.feishuWebhook.placeholder = s.feishuConfigured ? '已配置 ' + s.feishuHint + '，留空保持不变' : '粘贴飞书自定义机器人 Webhook';
         f.elements.dingtalkWebhook.placeholder = s.dingtalkConfigured ? '已配置，留空保持不变' : '粘贴钉钉自定义机器人 Webhook';
         f.elements.dingtalkSecret.placeholder = s.dingtalkSecretConfigured ? '已配置，留空保持不变' : '仅机器人启用加签时填写，以 SEC 开头';
@@ -489,21 +639,35 @@
         $('#feishu-hint').textContent = s.feishuConfigured ? '已保存飞书 Webhook，页面不会回显完整地址；留空不会改动。' : '飞书群自定义机器人的 Webhook，保存后生效。';
         $('#dingtalk-hint').textContent = s.dingtalkConfigured ? '已保存钉钉 Webhook，页面不会回显完整地址；留空不会改动。' : '推荐安全设置选「自定义关键词」，关键词填「已完成」。启用加签时才需要填下面的密钥。';
         $('#wecom-hint').textContent = s.wecomConfigured ? '已保存企业微信 Webhook，页面不会回显完整地址；留空不会改动。' : '企业微信群 → 群机器人 → 添加机器人 → 复制 Webhook（以 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key= 开头）。';
-        $('#channel-hint').textContent = selected === 'demo'
-          ? '没有配置通知渠道时，同意只会记录在本地，不会真的发给老板。'
-          : selected === 'dingtalk'
-            ? '钉钉群机器人配置最快：群设置 → 智能群助手 → 添加机器人 → 自定义，安全设置推荐用关键词「已完成」。'
-            : selected === 'wecom'
-              ? '企业微信群机器人：打开群 → 群机器人 → 添加机器人 → 自定义，复制 Webhook 后粘贴到下面并保存。'
-              : '把飞书群自定义机器人的 Webhook 粘贴到下面，保存后生效。';
+        if (connector) {
+          setConnectorKinds(selected, resetKind ? DEFAULT_CONNECTOR_KIND[selected] : undefined);
+          const copy = connectorCopy(selected, f.elements.connectorTargetKind.value);
+          $('#connector-target-label').textContent = copy.label;
+          f.elements.connectorTarget.placeholder = copy.placeholder;
+          f.elements.connectorTarget.maxLength = selected === 'feishu-connector' ? 64 : 80;
+          $('#connector-hint').textContent = copy.hint;
+          $('#channel-hint').textContent = copy.channelHint;
+        } else {
+          $('#channel-hint').textContent = selected === 'demo'
+            ? '没有配置通知渠道时，同意只会记录在本地，不会真的发给老板。'
+            : selected === 'dingtalk'
+              ? '钉钉群机器人：群设置 → 智能群助手 → 添加机器人 → 自定义，安全设置推荐用关键词「已完成」。'
+              : selected === 'wecom'
+                ? '企业微信群机器人：打开群 → 群机器人 → 添加机器人 → 自定义，复制 Webhook 后粘贴到下面并保存。'
+                : '把飞书群自定义机器人的 Webhook 粘贴到下面，保存后生效。';
+        }
         const autoChoice = f.elements.autoSendChoice.value;
         if (autoChoice === 'auto') {
           $('#auto-send-hint').textContent = selected === 'demo'
-            ? '自动发送需要先选择钉钉、企业微信或飞书群机器人并保存 Webhook 才能开启。'
-            : '预先授权：保存后，符合条件的报告生成完会立即通过' + channelLabel(selected) + '群机器人发送，不用再逐份点同意；发送失败会按 1 / 2 / 4 分钟自动重试 3 次。';
+            ? '自动发送需要先选择并保存有效的通知渠道（DSH 连接器或群机器人 Webhook）才能开启。'
+            : connector
+              ? '预先授权：保存后，符合条件的报告生成完会立即通过' + channelLabel(selected) + '发送，不用再逐份点同意；发送失败会按 1 / 2 / 4 分钟自动重试 3 次。'
+              : '预先授权：保存后，符合条件的报告生成完会立即通过' + channelLabel(selected) + '发送，不用再逐份点同意；发送失败会按 1 / 2 / 4 分钟自动重试 3 次。';
         } else {
           $('#auto-send-hint').textContent = '默认由你本人在弹窗点同意后才发送；开启自动发送只影响开启之后新生成的报告。';
         }
+        renderConnectorStatus();
+        if (connector && !connectorStatuses && !connectorsLoading && !connectorStatusError) loadConnectorStatus(false);
       }
 
       function updateSettingsForm(force = false) {
@@ -517,6 +681,8 @@
         f.elements.weeklyTime.value = s.weeklyTime;
         f.elements.notifyChannel.value = s.notifyChannel || 'demo';
         f.elements.autoSendChoice.value = s.autoSend ? 'auto' : 'manual';
+        f.elements.connectorTarget.value = s.connectorTarget || '';
+        setConnectorKinds(s.notifyChannel || 'demo', s.connectorTargetKind || DEFAULT_CONNECTOR_KIND[s.notifyChannel] || 'person');
         if (force) {
           f.elements.feishuWebhook.value = '';
           f.elements.dingtalkWebhook.value = '';
@@ -525,7 +691,12 @@
           settingsDirty = false;
         }
         const badge = $('#channel-badge');
-        if (s.notifyChannel === 'feishu') {
+        const provider = providerForChannel(s.notifyChannel);
+        if (isConnectorChannel(s.notifyChannel)) {
+          badge.className = 'channel-badge ' + provider;
+          badge.innerHTML = '<span class="dot"></span><span>已选择' + esc(channelLabel(s.notifyChannel)) + (s.autoSend ? ' · 已开启自动发送（预先授权）' : '：员工点同意后，会通过 DSH 已登录的' + SHORT_LABEL[provider] + '账号发送到「' + esc(s.connectorTarget || '已保存的收件人') + '」。') + '</span>';
+          $('#clear-webhook').hidden = false;
+        } else if (s.notifyChannel === 'feishu') {
           badge.className = 'channel-badge feishu';
           badge.innerHTML = '<span class="dot"></span><span>已连接飞书群机器人' + (s.autoSend ? ' · 已开启自动发送（预先授权）' : '：员工点同意后，飞书群会收到通知。') + '</span>';
           $('#clear-webhook').hidden = false;
@@ -602,7 +773,7 @@
           } else if (report) {
             let note = '';
             if (report.status === 'completed') note = state.settings.autoSend ? '已经写好。自动发送只对开启之后新生成的报告生效；这份是在开启前生成的，仍需你点一次「同意」。' : '已经写好，正在等你点「同意」。同意前不会通知老板。';
-            if (report.status === 'sent') note = (report.autoSent ? '已按你的预先授权自动发送到老板的' : '已发送到老板的') + deliveryLabel(report.delivery?.channel) + '群，报告已留存在工作区。';
+            if (report.status === 'sent') note = (report.autoSent ? '已按你的预先授权，通过' : '已通过') + deliveryLabel(report.delivery?.channel) + '发送给老板，报告已留存在工作区。';
             if (report.status === 'simulated') note = state.settings.notifyChannel !== 'demo' ? '上次是演示发送，可点击「用' + activeProvider() + '重发」实际发送给老板。' : '已记录你的同意并完成本地演示发送。未配置通知渠道，老板没有实际收到消息。';
             if (report.status === 'send_failed') note = report.autoSent && report.nextAutoRetryAt ? '自动发送暂未成功，系统将在 ' + esc(formatShortDateTime(report.nextAutoRetryAt)) + ' 自动重试；也可以点击立即重试。' : '通知没有发送成功，可以点击重试；报告内容不受影响。';
             if (report.status === 'declined') note = '你选择了暂不发送。本期不会自动再问；需要时点击「重新发起同意」。';
@@ -698,16 +869,31 @@
           const label = r.kindLabel;
           const boss = state.settings.bossName;
           const msg = r.employeeName + '的' + label + '已完成，请查看。';
+          const channel = state.settings.notifyChannel;
           const provider = activeProvider();
-          const isDemo = !provider;
+          const connector = isConnectorChannel(channel);
+          const providerKey = providerForChannel(channel);
+          const short = SHORT_LABEL[providerKey] || provider;
+          const target = state.settings.connectorTarget || boss;
+          const targetText = target === '我' ? '你自己' : target;
+          const isDemo = !provider || channel === 'demo';
+          const destination = connector ? provider : deliveryLabel(channel);
+          const actionTitle = connector ? '同意通过' + esc(provider) + '发送吗？' : '同意发给' + esc(boss) + '吗？';
+          const desc = isDemo
+            ? '你同意后，系统会记录这次同意并演示一条给' + esc(boss) + '的通知：'
+            : connector
+              ? '你同意后，系统会立即用 DSH 已登录的' + esc(short) + '账号，把通知发送给「' + esc(targetText) + '」。'
+              : '你同意后，系统会立即向' + esc(boss) + '的' + esc(destination) + '发送通知：';
           root.innerHTML = '<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="consent-title">' +
             '<span class="modal-tag">技能二 · 发给老板</span>' +
-            '<h2 id="consent-title">' + esc(label) + '已完成，<br>同意发给' + esc(boss) + '吗？</h2>' +
-            '<p class="modal-desc">你的' + esc(r.subtitle) + '已经写好。' + (isDemo ? '你同意后，系统会记录这次同意并演示一条给' + esc(boss) + '的通知：' : '你同意后，系统会立即向' + esc(boss) + '的' + esc(provider) + '群发送通知：') + '</p>' +
-            '<div class="preview-label">老板会看到</div><div class="preview-bubble">' + esc(msg) + '</div>' +
+            '<h2 id="consent-title">' + esc(label) + '已完成，<br>' + actionTitle + '</h2>' +
+            '<p class="modal-desc">你的' + esc(r.subtitle) + '已经写好。' + desc + '</p>' +
+            '<div class="preview-label">对方会看到</div><div class="preview-bubble">' + esc(msg) + '</div>' +
             '<div class="modal-note ' + (isDemo ? 'demo' : 'feishu') + '"><span>●</span><span>' + (isDemo
-              ? '还没有配置钉钉、企业微信或飞书群机器人。点击同意只会记录本次授权并完成本地演示发送，<strong>不会真正触达老板</strong>。你可以先在右侧选择钉钉完成配置。'
-              : '将发送到已配置的' + esc(provider) + '群机器人。只同意这一份，不会授权其他报告；通知是文字消息，完整报告保留在工作台。') + '</span></div>' +
+              ? '还没有保存有效的通知渠道。点击同意只会记录本次授权并完成本地演示发送，<strong>不会真正触达老板</strong>。可以先在右侧选择 DSH 连接器并填写收件人，或用群机器人 Webhook 兜底。'
+              : connector
+                ? '将通过 DSH 已登录的' + esc(short) + '账号连接器发送给「' + esc(targetText) + '」。只同意这一份，不会授权其他报告；通知是文字消息，完整报告保留在工作台。' + (channel === 'feishu-connector' ? '当前版本飞书连接器仅支持群聊。' : '')
+                : '将发送到已配置的' + esc(provider) + '。只同意这一份，不会授权其他报告；通知是文字消息，完整报告保留在工作台。') + '</span></div>' +
             '<div class="modal-actions"><button class="btn btn-ghost" type="button" data-action="modal-view" data-id="' + esc(r.id) + '">先查看全文</button>' +
             '<button class="btn btn-ghost" type="button" data-action="modal-decline" data-id="' + esc(r.id) + '" ' + (actionBusy ? 'disabled' : '') + '>暂不发送</button>' +
             '<button class="btn btn-coral" type="button" data-action="modal-approve" data-id="' + esc(r.id) + '" ' + (actionBusy ? 'disabled' : '') + '>' + (actionBusy ? '<span class="spinner"></span> 处理中…' : (isDemo ? '同意（演示发送）' : '同意并发送')) + '</button></div></div></div>';
@@ -784,8 +970,12 @@
             toast('已选择暂不发送，本次不会通知老板。');
           } else {
             const r = data.report;
-            if (r.status === 'sent') toast('已发送：' + state.settings.bossName + '的' + deliveryLabel(r.delivery?.channel) + '群已收到' + r.kindLabel + '完成通知。', 'success');
-            else if (r.status === 'simulated') toast('已记录同意，并完成本地演示发送；未配置通知渠道，老板没有实际收到消息。');
+            if (r.status === 'sent' && isConnectorChannel(r.delivery?.channel)) {
+              const target = state.settings.connectorTarget;
+              toast('已通过' + deliveryLabel(r.delivery.channel) + '发送到' + (target === '我' ? '你自己' : (target ? '「' + target + '」' : '目标会话')) + '。', 'success');
+            } else if (r.status === 'sent') {
+              toast('已发送：' + state.settings.bossName + '的' + deliveryLabel(r.delivery?.channel) + '已收到' + r.kindLabel + '完成通知。', 'success');
+            } else if (r.status === 'simulated') toast('已记录同意，并完成本地演示发送；还没有配置有效通知渠道，老板没有实际收到消息。');
             else if (r.status === 'send_failed') toast(r.lastError || '通知发送失败，请稍后重试。', 'error');
           }
         } catch (err) {
@@ -867,6 +1057,8 @@
           weeklyTime: f.elements.weeklyTime.value,
           notifyChannel: f.elements.notifyChannel.value,
           autoSend: f.elements.autoSendChoice.value === 'auto',
+          connectorTarget: f.elements.connectorTarget.value.trim(),
+          connectorTargetKind: f.elements.connectorTargetKind.value,
         };
         const feishuWebhook = f.elements.feishuWebhook.value.trim();
         if (feishuWebhook) payload.feishuWebhook = feishuWebhook;
@@ -890,13 +1082,19 @@
       async function testChannel() {
         if (!state || state.settings.notifyChannel === 'demo') return;
         const button = $('#test-channel');
+        const channel = state.settings.notifyChannel;
         const provider = activeProvider();
         button.disabled = true;
         button.innerHTML = '<span class="spinner"></span> 发送中…';
         try {
           const data = await api('channel/test', { method: 'POST', body: {} });
           applyState(data.state, { announce: false });
-          toast('测试消息已发送到' + provider + '群，请查看群消息。', 'success');
+          if (isConnectorChannel(channel)) {
+            const target = state.settings.connectorTarget;
+            toast('测试消息已通过' + provider + '发送到' + (target === '我' ? '你自己' : '「' + target + '」') + '，请查看目标会话。', 'success');
+          } else {
+            toast('测试消息已发送到' + provider + '，请查看群消息。', 'success');
+          }
         } catch (err) { toast(err.message, 'error'); }
         finally { button.disabled = false; button.textContent = '发送测试消息'; }
       }
@@ -930,19 +1128,32 @@
       $('#settings-form').addEventListener('input', () => { settingsDirty = true; });
       $('#settings-form').addEventListener('change', (event) => {
         settingsDirty = true;
-        if (event.target?.name === 'notifyChannel' || event.target?.name === 'autoSendChoice') syncChannelFields();
+        if (event.target?.name === 'notifyChannel') syncChannelFields(true);
+        else if (event.target?.name === 'autoSendChoice' || event.target?.name === 'connectorTargetKind') syncChannelFields();
       });
       $('#settings-form').addEventListener('submit', saveSettings);
       $('#test-channel').addEventListener('click', testChannel);
+      $('#refresh-connectors').addEventListener('click', () => loadConnectorStatus(true));
       $('#clear-webhook').addEventListener('click', async () => {
         if (!state || state.settings.notifyChannel === 'demo') return;
+        const channel = state.settings.notifyChannel;
+        const connector = isConnectorChannel(channel);
         const provider = activeProvider();
-        if (!window.confirm('确定清除已保存的' + provider + '渠道配置？清除后将回到本地演示发送。')) return;
+        if (!window.confirm(connector
+          ? '确定清除当前连接器选择？清除后将回到本地演示发送，不会断开 DSH 里已连接的账号。'
+          : '确定清除已保存的' + provider + '渠道配置？清除后将回到本地演示发送。')) return;
         try {
-          const data = await api('settings', { method: 'POST', body: state.settings.notifyChannel === 'dingtalk' ? { clearDingtalk: true } : state.settings.notifyChannel === 'wecom' ? { clearWecom: true } : { clearFeishu: true } });
+          const body = connector
+            ? { clearConnector: true }
+            : channel === 'dingtalk'
+              ? { clearDingtalk: true }
+              : channel === 'wecom'
+                ? { clearWecom: true }
+                : { clearFeishu: true };
+          const data = await api('settings', { method: 'POST', body });
           settingsDirty = false;
           applyState(data.state, { announce: false, forceSettings: true });
-          toast('已清除' + provider + '渠道配置，当前为本地演示发送。');
+          toast(connector ? '已清除连接器选择，当前为本地演示发送；DSH 里的账号连接未改动。' : '已清除' + provider + '渠道配置，当前为本地演示发送。');
         } catch (err) { toast(err.message, 'error'); }
       });
       $('#worklog-input').addEventListener('input', () => {
@@ -950,9 +1161,15 @@
         $('#worklog-save-state').textContent = '有尚未保存的修改';
       });
       $('#save-worklog').addEventListener('click', saveWorklog);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh({ announce: true }); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        refresh({ announce: true });
+        if (state && isConnectorChannel(state.settings.notifyChannel) && Date.now() - connectorStatusCheckedAt > 60000) loadConnectorStatus(false);
+      });
 
-      refresh({ announce: false });
+      refresh({ announce: false }).then(() => {
+        if (state && isConnectorChannel(state.settings.notifyChannel) && !connectorStatuses) loadConnectorStatus(false);
+      });
       setInterval(() => { if (!document.hidden && !busyKind && !actionBusy) refresh({ announce: true }); }, 4500);
     })();
   </script>
