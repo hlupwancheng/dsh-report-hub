@@ -1,7 +1,7 @@
 {
   "name": "dsh-report-hub",
-  "version": "1.2.0",
-  "description": "DSH daily and weekly report plugin with a sidebar workbench, scheduled AI drafts, employee consent or pre-authorized auto-send, and DingTalk, WeCom, or Feishu group-bot delivery.",
+  "version": "1.3.0",
+  "description": "DSH daily and weekly report plugin with a sidebar workbench, scheduled AI drafts, employee consent or pre-authorized auto-send, DSH DingTalk/WeCom/Feishu connectors, and Webhook fallback.",
   "type": "module",
   "license": "MIT",
   "author": "hlupwancheng",
@@ -37,6 +37,7 @@
     "index.js",
     "client.js",
     "core.js",
+    "connectors.js",
     "workbench.html",
     "skills",
     "ctl.py",
@@ -51,8 +52,8 @@
   ],
   "scripts": {
     "check": "node scripts/check.mjs",
-    "test": "node tests/core.test.mjs",
-    "prepack": "node tests/core.test.mjs"
+    "test": "node tests/core.test.mjs && node tests/connectors.test.mjs",
+    "prepack": "node tests/core.test.mjs && node tests/connectors.test.mjs"
   },
   "dsh": {
     "bundle": {
