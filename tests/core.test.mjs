@@ -445,3 +445,160 @@ test('WeCom group robot works for pre-authorized auto delivery and validates err
     fetchImpl: async () => fakeResponse(200, { errcode: 93000, errmsg: 'invalid webhook url' }),
   }), (err) => /invalid webhook url/.test(err.message) && !/key=hidden/.test(err.message));
 });
+
+test('DSH connector channel sends only after consent, supports test messages, and keeps Webhook fallback available', async () => {
+  const connectorCalls = [];
+  const webhookCalls = [];
+  const { hub, clock } = makeHub({
+    sendConnector: async (payload) => { connectorCalls.push(payload); return { messageId: null }; },
+    sendDingtalk: async (webhook, text) => {
+      webhookCalls.push({ webhook, text });
+      return { messageId: 'webhook-fallback' };
+    },
+  });
+  await assert.rejects(
+    () => Promise.resolve().then(() => hub.updateSettings({ notifyChannel: 'dingtalk-connector' })),
+    (err) => err.code === 'CONNECTOR_TARGET_REQUIRED',
+  );
+  const saved = hub.updateSettings({
+    notifyChannel: 'dingtalk-connector',
+    connectorTarget: '王总',
+    connectorTargetKind: 'person',
+    dingtalkWebhook: 'https://oapi.dingtalk.com/robot/send?access_token=fallback-token',
+  });
+  assert.equal(saved.deliveryMode, 'dingtalk-connector');
+  assert.equal(saved.dingtalkConfigured, true);
+  let state = hub.getPublicState(clock.now);
+  assert.equal(state.settings.notifyChannel, 'dingtalk-connector');
+  assert.equal(state.settings.connectorTarget, '王总');
+  assert.equal(state.settings.connectorTargetKind, 'person');
+  assert.equal(state.settings.autoSend, false);
+
+  hub.setWorklog('2026-12-18', '- 验证 DSH 连接器发送');
+  const generated = await hub.generateReport('daily', { now: clock.now });
+  assert.equal(generated.report.status, 'completed');
+  assert.equal(connectorCalls.length, 0, 'generation without auto-send must not contact the connector');
+  const sent = await hub.approveReport(generated.report.id);
+  assert.equal(sent.report.status, 'sent');
+  assert.equal(sent.report.delivery.channel, 'dingtalk-connector');
+  assert.equal(sent.report.delivery.messageId, null);
+  assert.deepEqual(connectorCalls, [{
+    provider: 'dingtalk',
+    target: '王总',
+    kind: 'person',
+    text: '张三的日报已完成，请查看。',
+  }]);
+  const tested = await hub.sendChannelTest();
+  assert.equal(tested.channel, 'dingtalk-connector');
+  assert.equal(tested.provider, '钉钉连接器');
+  assert.equal(tested.messageId, null);
+  assert.match(connectorCalls[1].text, /^【测试】/);
+  assert.equal(hub.getPublicState(clock.now).currentReports.daily.status, 'sent');
+
+  const cleared = hub.updateSettings({ clearConnector: true });
+  assert.equal(cleared.deliveryMode, 'demo');
+  assert.equal(cleared.connectorTarget, '');
+  assert.equal(cleared.autoSend, false);
+  assert.equal(cleared.dingtalkConfigured, true, 'clearing the connector must not erase the Webhook fallback');
+  state = hub.getPublicState(clock.now);
+  assert.equal(state.settings.notifyChannel, 'demo');
+
+  hub.updateSettings({ notifyChannel: 'dingtalk' });
+  const weekly = await hub.generateReport('weekly', { now: clock.now });
+  const fallbackSent = await hub.approveReport(weekly.report.id);
+  assert.equal(fallbackSent.report.status, 'sent');
+  assert.equal(fallbackSent.report.delivery.channel, 'dingtalk-webhook');
+  assert.equal(webhookCalls.length, 1);
+  assert.equal(webhookCalls[0].webhook, 'https://oapi.dingtalk.com/robot/send?access_token=fallback-token');
+  assert.equal(connectorCalls.length, 2);
+});
+
+test('Feishu connector auto-send retries with backoff and its reminder names the connector', async () => {
+  let attempts = 0;
+  const payloads = [];
+  const { hub, clock } = makeHub({
+    sendConnector: async (payload) => {
+      attempts += 1;
+      payloads.push(payload);
+      if (attempts === 1) throw new Error('飞书平台数据安全策略阻止了该操作（21001）。');
+      return { messageId: null };
+    },
+  });
+  const saved = hub.updateSettings({
+    notifyChannel: 'feishu-connector',
+    connectorTarget: '管理群',
+    autoSend: true,
+  });
+  assert.equal(saved.connectorTargetKind, 'group');
+  assert.equal(saved.deliveryMode, 'feishu-connector');
+  hub.setWorklog('2026-12-18', '- 验证飞书连接器自动发送与重试');
+  const generated = await hub.generateReport('daily', { now: clock.now });
+  assert.equal(generated.autoSendAttempted, true);
+  assert.equal(generated.report.status, 'send_failed');
+  assert.equal(generated.report.delivery.channel, 'feishu-connector');
+  assert.equal(generated.report.autoRetryCount, 1);
+  assert.match(generated.report.lastError, /飞书连接器通知发送失败：飞书平台数据安全策略/);
+  let state = hub.getPublicState(clock.now);
+  assert.equal(state.deliveryMode, 'feishu-connector');
+  const reminder = state.notifications.find((n) => n.type === 'reminder');
+  assert.ok(reminder);
+  assert.equal(reminder.action, 'retry');
+  assert.match(reminder.text, /自动发送到飞书连接器失败/);
+  assert.deepEqual(payloads[0], {
+    provider: 'feishu',
+    target: '管理群',
+    kind: 'group',
+    text: '张三的日报已完成，请查看。',
+  });
+
+  clock.now = new Date('2026-12-18T10:01:00+08:00');
+  await hub.tick(clock.now);
+  assert.equal(attempts, 2);
+  state = hub.getPublicState(clock.now);
+  assert.equal(state.currentReports.daily.status, 'sent');
+  assert.equal(state.currentReports.daily.approvalSource, 'auto');
+  assert.equal(state.currentReports.daily.delivery.channel, 'feishu-connector');
+  assert.equal(state.currentReports.daily.autoRetryCount, 0);
+  assert.equal(state.notifications.some((n) => n.type === 'reminder'), false);
+  assert.equal(state.notifications.filter((n) => n.type === 'completion').length, 1);
+});
+
+test('connector settings validate target kind, provider limits, and auto-send requirements', () => {
+  const { hub } = makeHub();
+  assert.throws(
+    () => hub.updateSettings({ notifyChannel: 'feishu-connector', connectorTarget: '日报群', connectorTargetKind: 'person' }),
+    (err) => err.code === 'BAD_CONNECTOR_KIND',
+  );
+  const feishu = hub.updateSettings({ notifyChannel: 'feishu-connector', connectorTarget: '日报群' });
+  assert.equal(feishu.connectorTargetKind, 'group');
+  assert.throws(
+    () => hub.updateSettings({ notifyChannel: 'wecom-connector', connectorTarget: '我', connectorTargetKind: 'group' }),
+    (err) => err.code === 'BAD_CONNECTOR_TARGET',
+  );
+  assert.throws(
+    () => hub.updateSettings({ notifyChannel: 'wecom-connector', connectorTarget: 'x'.repeat(81), connectorTargetKind: 'person' }),
+    (err) => err.code === 'BAD_CONNECTOR_TARGET',
+  );
+  assert.throws(
+    () => hub.updateSettings({ notifyChannel: 'feishu-connector', connectorTarget: 'x'.repeat(65) }),
+    (err) => err.code === 'BAD_CONNECTOR_TARGET',
+  );
+  assert.throws(
+    () => hub.updateSettings({ notifyChannel: 'dingtalk-connector', connectorTarget: '王总', connectorTargetKind: 'everyone' }),
+    (err) => err.code === 'BAD_CONNECTOR_KIND',
+  );
+  assert.equal(hub.getPublicState().settings.notifyChannel, 'feishu-connector', 'a rejected update must not partially change settings');
+  assert.throws(
+    () => hub.updateSettings({ notifyChannel: 'demo', autoSend: true }),
+    (err) => err.code === 'CHANNEL_REQUIRED',
+  );
+  const wecom = hub.updateSettings({
+    notifyChannel: 'wecom-connector',
+    connectorTarget: '我',
+    connectorTargetKind: 'person',
+    autoSend: true,
+  });
+  assert.equal(wecom.deliveryMode, 'wecom-connector');
+  assert.equal(wecom.autoSend, true);
+  assert.equal(wecom.connectorTarget, '我');
+});
