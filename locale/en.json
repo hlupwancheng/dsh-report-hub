@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Daily and weekly report hub",
-    "description": "DSH daily and weekly report plugin with a Reports sidebar entry and workbench, scheduled AI drafts, completion/failure reminders, employee consent or pre-authorized auto-send, test messages, native agent tools, and DingTalk, WeCom, or Feishu group-bot delivery (including DingTalk signing and automatic retry)."
+    "description": "DSH daily and weekly report plugin with a Reports sidebar entry and workbench, scheduled AI drafts, completion/failure reminders, employee consent or pre-authorized auto-send, DSH DingTalk/WeCom/Feishu connector delivery with group-bot Webhook fallback, native agent tools, and test messages."
   }
 }
