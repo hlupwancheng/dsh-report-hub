@@ -65,11 +65,31 @@ window.__ModuleLoader__.load({
       }
     `;
 
-    function workbenchOrigin() {
+    function workbenchUrl() {
+      // Keep this on the PAGE's origin. DSH Desktop serves the client from
+      // dsh-app://app/ and forwards non-static paths from that scheme to the
+      // local host; its HTTP origin rejects cross-site frames. Never hard-code
+      // a DSH port: it changes per run.
       try {
-        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') return window.location.origin;
+        return new URL('/report-hub/', document.baseURI || window.location.href).href;
       } catch {}
-      return 'http://127.0.0.1:29997';
+      return '/report-hub/';
+    }
+
+    function externalWorkbenchUrl() {
+      // The "Open in browser" action needs an http(s) URL, which the desktop
+      // shell publishes on its transport; ordinary web shells use the page's
+      // own http(s) base.
+      const transport = window.__DSH_TRANSPORT__;
+      const candidates = [transport && transport.streamBaseUrl, document.baseURI, window.location.href];
+      for (const candidate of candidates) {
+        if (!candidate) continue;
+        try {
+          const url = new URL('/report-hub/', candidate);
+          if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+        } catch {}
+      }
+      return workbenchUrl();
     }
 
     function ReportIcon({ size = 18 }) {
@@ -87,8 +107,7 @@ window.__ModuleLoader__.load({
 
     function ReportHubPanel(_props, ctx) {
       const t = ctx.locale.bind(NAMESPACE);
-      const origin = workbenchOrigin();
-      const url = origin + '/report-hub/';
+      const url = workbenchUrl();
       return h(
         'div',
         { className: 'dsh-rh-host' },
@@ -100,7 +119,7 @@ window.__ModuleLoader__.load({
           h('button', {
             type: 'button',
             className: 'dsh-rh-open',
-            onClick: () => window.open(url, '_blank', 'noopener,noreferrer'),
+            onClick: () => window.open(externalWorkbenchUrl(), '_blank', 'noopener,noreferrer'),
           }, t('open.external')),
         ),
         h('iframe', {
