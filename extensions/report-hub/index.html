@@ -158,7 +158,7 @@
   .sheet h2 { margin: 0 0 8px; font-family: "Songti SC", STSong, SimSun, serif; font-size: 23px; line-height: 1.35; padding-right: 28px; }
   .sheet-desc { margin: 0 0 13px; color: var(--rh-secondary); font-size: 12px; line-height: 1.75; }
   .preview-label { margin: 10px 0 6px; color: var(--rh-muted); font-size: 10px; letter-spacing: .06em; }
-  .preview-bubble { padding: 12px 13px; border-radius: 13px 13px 13px 4px; background: var(--rh-bg); border: 1px solid var(--rh-border); font-size: 13px; line-height: 1.7; }
+  .preview-bubble { padding: 12px 13px; border-radius: 13px 13px 13px 4px; background: var(--rh-bg); border: 1px solid var(--rh-border); font-size: 13px; line-height: 1.7; white-space: pre-line; }
   .sheet-note { margin: 12px 0 15px; padding: 10px 11px; border-radius: 12px; background: var(--rh-primary-soft); color: var(--rh-secondary); font-size: 11px; line-height: 1.7; }
   .sheet-note.demo { background: var(--rh-amber-soft); color: var(--rh-amber); }
   .sheet-actions { display: flex; gap: 8px; margin-top: 14px; }
@@ -251,7 +251,7 @@
         <div id="history-list" class="history-list"><div class="empty">正在读取…</div></div>
       </section>
 
-      <p class="page-foot">日报周报工作台 · <span id="footer-version">v1.4.0</span> · 数据保存在电脑工作区 · <span id="footer-copyright">© 2026 hlup.cn</span></p>
+      <p class="page-foot">日报周报工作台 · <span id="footer-version">v1.4.1</span> · 数据保存在电脑工作区 · <span id="footer-copyright">© 2026 hlup.cn</span></p>
     </main>
   </div>
   <div id="sheet-root"></div>
@@ -321,7 +321,7 @@
     function hostErrorMessage(code) {
       const messages = {
         'host-offline': '电脑上的 DSH 没连上，请确认电脑在线、DSH 正在运行且 AI-HUB 已连接。',
-        'service-unknown': '电脑上的日报周报扩展没有加载，请确认电脑端已安装 v1.4.0 并刷新插件。',
+      'service-unknown': '电脑上的日报周报扩展没有加载，请确认电脑端已安装 v1.4.1 并刷新插件。',
         'path-not-allowed': '手机扩展没有权限访问该接口，请更新日报周报插件。',
         'upstream-unreachable': '电脑工作台接口暂时连不上。',
         'upstream-error': '电脑工作台返回了错误。',
@@ -391,10 +391,10 @@
             '</article>';
         }
         const note = (() => {
-          if (report.status === 'completed') return state.settings.autoSend ? '已经写好。自动发送只对开启之后新生成的报告生效；这份仍需你点一次同意。' : '已经写好，正在等你确认。同意前不会通知老板。';
-          if (report.status === 'sent') return (report.autoSent ? '已按你的预先授权，通过' : '已通过') + deliveryLabel(report.delivery?.channel) + '发送给老板，报告已留存。';
+      if (report.status === 'completed') return state.settings.autoSend ? '已经写好。自动发送只对开启之后新生成的报告生效；这份仍需你点一次同意。' : '已经写好，正在等你确认。同意前不会把报告发给老板。';
+      if (report.status === 'sent') return (report.autoSent ? '已按你的预先授权，通过' : '已通过') + deliveryLabel(report.delivery?.channel) + '发送完整报告给老板，报告同时保存在电脑工作区。';
           if (report.status === 'simulated') return state.settings.notifyChannel !== 'demo' ? '上次是演示发送，可以点击重试，实际发送给老板。' : '已完成本地演示发送，老板没有实际收到消息。';
-          if (report.status === 'send_failed') return report.autoSent && report.nextAutoRetryAt ? '自动发送暂未成功，将在 ' + fmtDateTime(report.nextAutoRetryAt) + ' 自动重试；也可以立即重试。' : '通知没有发送成功，可以点重试；报告内容不受影响。';
+      if (report.status === 'send_failed') return report.autoSent && report.nextAutoRetryAt ? '自动发送暂未成功，将在 ' + fmtDateTime(report.nextAutoRetryAt) + ' 自动重试；也可以立即重试。' : '报告没有发送成功，可以点重试；工作区里的报告不受影响。';
           if (report.status === 'declined') return '你选择了暂不发送。本期不会自动再问；需要时可以重新发起同意。';
           return '';
         })();
@@ -460,7 +460,7 @@
         $('#channel-desc').textContent = '还没有配置真实通知渠道。请在电脑端选择 DSH 连接器或群机器人 Webhook。';
       } else if (isConnector(channel)) {
         const target = s.connectorTarget || s.bossName;
-        $('#channel-desc').textContent = '通过电脑端 DSH 已登录的' + (SHORT_LABEL[providerFor(channel)] || '') + '连接器发送' + (target === '我' ? '给你自己。' : '给「' + target + '」。');
+        $('#channel-desc').textContent = '通过电脑端 DSH 已登录的' + (SHORT_LABEL[providerFor(channel)] || '') + '连接器发送完整报告' + (target === '我' ? '给你自己。' : '给「' + target + '」。');
       } else {
         $('#channel-desc').textContent = '通过' + channelLabel(channel) + '发送到机器人所在的群。';
       }
@@ -471,7 +471,7 @@
       $('#auto-desc').textContent = channel === 'demo'
         ? '先在电脑端保存有效的通知渠道，才能开启自动发送。'
         : enabled
-          ? '到点生成后会直接发送给老板（已预先授权）。'
+          ? '到点生成后会直接发送完整报告给老板（已预先授权）。'
           : '每次生成后由你本人确认；开启后只影响之后新生成的报告。';
     }
 
@@ -502,17 +502,18 @@
         const desc = isDemo
           ? '同意后只会记录本次授权并完成本地演示发送，不会真正触达老板。'
           : isConnector(channel)
-            ? '将使用电脑端 DSH 已登录的' + short + '连接器发送给「' + (target === '我' ? '你自己' : target) + '」。'
-            : '将发送到' + channelLabel(channel) + '所在的群。';
+            ? '将使用电脑端 DSH 已登录的' + short + '连接器，把通知和完整' + report.kindLabel + '正文发送给「' + (target === '我' ? '你自己' : target) + '」。'
+            : '将把通知和完整' + report.kindLabel + '正文发送到' + channelLabel(channel) + '所在的群。';
+        const previewMessage = report.employeeName + '的' + report.kindLabel + '已完成，请查看。\n\n（随后附上完整' + report.kindLabel + '正文）';
         root.innerHTML = '<div class="modal-backdrop" data-act="backdrop"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">' +
           '<div class="sheet-grab"></div><button type="button" class="sheet-x" data-act="close-sheet" aria-label="关闭">×</button>' +
           '<span class="sheet-tag">发送确认</span>' +
           '<h2 id="sheet-title">' + esc(report.kindLabel) + '已完成，<br>同意发送吗？</h2>' +
           '<p class="sheet-desc">' + esc(desc) + '</p>' +
-          '<div class="preview-label">对方会看到</div><div class="preview-bubble">' + esc(report.employeeName + '的' + report.kindLabel + '已完成，请查看。') + '</div>' +
+          '<div class="preview-label">对方会看到（通知 + 完整正文）</div><div class="preview-bubble">' + esc(previewMessage) + '</div>' +
           '<div class="sheet-note ' + (isDemo ? 'demo' : '') + '">' + (isDemo
             ? '当前是本地演示，老板不会收到真实消息。可在电脑端配置 DSH 连接器或 Webhook 后再同意。'
-            : '只同意这一份，不会授权其他报告；通知是文字消息，完整报告保留在电脑工作台。') + '</div>' +
+            : '只同意这一份，不会授权其他报告；本次会发送通知和完整正文，完整报告同时保留在电脑工作台。') + '</div>' +
           '<div class="sheet-actions"><button type="button" class="btn ghost" data-act="sheet-decline" data-id="' + esc(report.id) + '" ' + (busy ? 'disabled' : '') + '>暂不发送</button>' +
           '<button type="button" class="btn accent" data-act="sheet-approve" data-id="' + esc(report.id) + '" ' + (busy ? 'disabled' : '') + '>' + (busy === 'approve' ? '发送中…' : isDemo ? '同意（演示发送）' : '同意并发送') + '</button></div></section></div>';
         return;
@@ -569,7 +570,7 @@
     function renderAll() {
       if (!state) return;
       const meta = state.meta || {};
-      $('#footer-version').textContent = 'v' + (meta.version || '1.4.0');
+      $('#footer-version').textContent = 'v' + (meta.version || '1.4.1');
       $('#footer-copyright').textContent = meta.copyright || '© 2026 hlup.cn';
       $('#today-line').textContent = state.todayLabel;
       $('#hero-date').textContent = state.weekLabel;
@@ -652,9 +653,9 @@
         sheet = null;
         state = data.state;
         const after = data.report;
-        if (after.status === 'sent') toast('同意已记录，报告完成通知已发送。', 'success');
+        if (after.status === 'sent') toast('同意已记录，完整报告已发送给老板。', 'success');
         else if (after.status === 'simulated') toast('已记录同意；当前是本地演示，老板没有实际收到。');
-        else if (after.status === 'send_failed') toast(after.lastError || '通知发送失败，请稍后重试。', 'error');
+        else if (after.status === 'send_failed') toast(after.lastError || '报告发送失败，请稍后重试。', 'error');
         else toast('已记录同意。', 'success');
       });
     }
@@ -682,8 +683,8 @@
         const data = await api('reports/approve', { method: 'POST', body: { id } });
         state = data.state;
         const after = data.report;
-        if (after.status === 'sent') toast('报告完成通知已发送。', 'success');
-        else if (after.status === 'send_failed') toast(after.lastError || '通知发送失败，请稍后重试。', 'error');
+        if (after.status === 'sent') toast('完整报告已发送给老板。', 'success');
+        else if (after.status === 'send_failed') toast(after.lastError || '报告发送失败，请稍后重试。', 'error');
         else toast('已处理发送。');
       });
     }
