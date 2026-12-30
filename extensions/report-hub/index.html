@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日报周报</title>
+<style>
+  :root {
+    --rh-bg: var(--dsh-theme-background, #f4f0e6);
+    --rh-surface: var(--dsh-theme-surface, #fffdf8);
+    --rh-border: var(--dsh-theme-border, #e5dac9);
+    --rh-text: var(--dsh-theme-text, #1f3029);
+    --rh-secondary: var(--dsh-theme-text-secondary, #4c5d54);
+    --rh-muted: var(--dsh-theme-text-muted, #8a8578);
+    --rh-primary: var(--dsh-theme-primary, #1c5a46);
+    --rh-danger: var(--dsh-theme-danger, #b54232);
+    --rh-button: #1b5a46;
+    --rh-button-text: #fff8ea;
+    --rh-accent: #df6638;
+    --rh-accent-ink: #fff8f0;
+    --rh-accent-soft: rgba(223, 102, 56, .13);
+    --rh-primary-soft: rgba(28, 90, 70, .11);
+    --rh-amber: #a8731c;
+    --rh-amber-soft: #fbefd7;
+    --rh-danger-soft: #fbedE8;
+  }
+  html[data-dsh-theme="dark"] {
+    --rh-button: #2f8067;
+    --rh-button-text: #f8fff9;
+    --rh-accent: #ff956a;
+    --rh-accent-ink: #24140d;
+    --rh-accent-soft: rgba(255, 149, 106, .16);
+    --rh-primary-soft: rgba(117, 199, 171, .14);
+    --rh-amber: #f2c063;
+    --rh-amber-soft: rgba(242, 192, 99, .14);
+    --rh-danger-soft: rgba(255, 120, 100, .16);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; margin: 0; }
+  body {
+    background: var(--rh-bg);
+    color: var(--rh-text);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, textarea { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .55; }
+  .app {
+    padding-top: calc(10px + var(--dsh-safe-top, 0px));
+    padding-right: calc(14px + var(--dsh-safe-right, 0px));
+    padding-bottom: calc(28px + var(--dsh-safe-bottom, 0px) + var(--rh-kb, 0px));
+    padding-left: calc(14px + var(--dsh-safe-left, 0px));
+  }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 2px 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .mark { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 11px; background: #fff8f2; border: 1px solid #eee2d5; display: grid; place-items: center; overflow: hidden; box-shadow: 0 3px 10px rgba(33, 54, 46, .12); }
+  .mark svg { width: 100%; height: 100%; display: block; }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: .02em; white-space: nowrap; }
+  .brand p { margin: 2px 0 0; color: var(--rh-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conn { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 6px 9px; border-radius: 999px; background: var(--rh-surface); border: 1px solid var(--rh-border); color: var(--rh-muted); font-size: 10px; white-space: nowrap; }
+  .conn i { width: 6px; height: 6px; border-radius: 50%; background: var(--rh-amber); }
+  .conn.online { color: var(--rh-primary); }
+  .conn.online i { background: #3e9a72; box-shadow: 0 0 0 3px rgba(62, 154, 114, .14); }
+  .conn.offline { color: var(--rh-danger); }
+  .conn.offline i { background: var(--rh-danger); }
+  .hero { position: relative; overflow: hidden; border-radius: 24px; padding: 22px 20px 19px; color: #fbf4e5; background: linear-gradient(135deg, #173f32 0%, #0d2a21 100%); box-shadow: 0 12px 28px rgba(19, 53, 42, .18); }
+  .hero::after { content: ""; position: absolute; width: 230px; height: 230px; right: -100px; top: -110px; border-radius: 50%; border: 1px solid rgba(255, 244, 222, .15); box-shadow: 0 0 0 24px rgba(255, 244, 222, .035), 0 0 0 50px rgba(255, 244, 222, .025); pointer-events: none; }
+  .hero > * { position: relative; z-index: 1; }
+  .hero-date { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; color: #e6c6a3; letter-spacing: .05em; margin-bottom: 11px; }
+  .hero-date::before { content: ""; width: 15px; height: 1px; background: currentColor; }
+  .hero h2 { margin: 0 0 9px; font-family: "Songti SC", "Noto Serif CJK SC", STSong, SimSun, serif; font-size: 29px; line-height: 1.28; letter-spacing: .01em; font-weight: 700; }
+  .hero p { margin: 0; color: #c5d3ca; font-size: 12px; line-height: 1.75; max-width: 520px; }
+  .hero-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; padding-top: 13px; border-top: 1px solid rgba(255, 244, 222, .14); }
+  .hero-meta small { display: block; color: #9fb6a9; font-size: 10px; margin-bottom: 2px; }
+  .hero-meta strong { font-size: 13px; color: #fff7e8; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+  .hero-chip { appearance: none; border: 1px solid rgba(255, 244, 222, .22); background: rgba(255, 255, 255, .08); color: #fff5e4; border-radius: 999px; padding: 8px 11px; font-size: 11px; transition: transform .15s ease, background .15s ease; }
+  .hero-chip:active { transform: scale(.97); background: rgba(255, 255, 255, .15); }
+  .banner { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 11px 12px; border-radius: 13px; background: var(--rh-danger-soft); color: var(--rh-danger); font-size: 12px; line-height: 1.6; }
+  .link-btn { appearance: none; background: none; border: 0; padding: 0; color: inherit; font-weight: 700; text-decoration: underline; white-space: nowrap; }
+  .fatal { margin-top: 14px; padding: 20px 18px; text-align: center; background: var(--rh-surface); border: 1px solid var(--rh-border); border-radius: 20px; }
+  .fatal strong { display: block; font-size: 15px; margin-bottom: 5px; }
+  .fatal p { margin: 0 0 12px; color: var(--rh-muted); font-size: 12px; line-height: 1.7; }
+  .section { margin-top: 18px; }
+  .section-head, .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .section-head { padding: 0 2px 9px; }
+  .section-head h2, .card-head h2 { margin: 0; font-size: 17px; letter-spacing: .01em; }
+  .note { color: var(--rh-muted); font-size: 10px; white-space: nowrap; }
+  .report-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 11px; }
+  .report-card { background: var(--rh-surface); border: 1px solid var(--rh-border); border-top: 3px solid var(--rh-accent); border-radius: 20px; padding: 16px 16px 15px; box-shadow: 0 5px 18px rgba(38, 50, 40, .035); }
+  .report-card.weekly { border-top-color: var(--rh-primary); }
+  .rc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
+  .rc-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .rc-glyph { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 11px; font-family: "Songti SC", STSong, SimSun, serif; font-weight: 700; font-size: 17px; }
+  .daily .rc-glyph { color: var(--rh-accent); background: var(--rh-accent-soft); }
+  .weekly .rc-glyph { color: var(--rh-primary); background: var(--rh-primary-soft); }
+  .rc-title h3 { margin: 0; font-family: "Songti SC", STSong, SimSun, serif; font-size: 20px; line-height: 1.2; }
+  .rc-title small { display: block; margin-top: 2px; color: var(--rh-muted); font-size: 9px; letter-spacing: .12em; }
+  .chip { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; white-space: nowrap; background: var(--rh-primary-soft); color: var(--rh-primary); }
+  .chip.neutral { background: color-mix(in srgb, var(--rh-text) 7%, transparent); color: var(--rh-secondary); }
+  .chip.coral { background: var(--rh-accent-soft); color: var(--rh-accent); }
+  .chip.green { background: var(--rh-primary-soft); color: var(--rh-primary); }
+  .chip.amber { background: var(--rh-amber-soft); color: var(--rh-amber); }
+  .rc-meta { margin: 12px 0 4px; color: var(--rh-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .rc-note { margin: 0 0 12px; color: var(--rh-secondary); font-size: 12px; line-height: 1.7; }
+  .rc-error { margin: 0 0 11px; padding: 9px 10px; border-radius: 11px; background: var(--rh-danger-soft); color: var(--rh-danger); font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; }
+  .rc-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+  .btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 11px; padding: 10px 14px; border: 1px solid transparent; font-size: 13px; font-weight: 600; transition: transform .15s ease, opacity .15s ease; }
+  .btn:active { transform: scale(.98); }
+  .btn.small { padding: 8px 12px; font-size: 12px; border-radius: 10px; }
+  .btn.primary { background: var(--rh-button); color: var(--rh-button-text); }
+  .btn.accent { background: var(--rh-accent); color: var(--rh-accent-ink); }
+  .btn.ghost { background: transparent; border-color: var(--rh-border); color: var(--rh-text); }
+  .card { margin-top: 13px; padding: 17px 16px 15px; background: var(--rh-surface); border: 1px solid var(--rh-border); border-radius: 20px; box-shadow: 0 5px 18px rgba(38, 50, 40, .03); }
+  .kicker { display: block; margin-bottom: 3px; color: var(--rh-accent); font-size: 9px; letter-spacing: .16em; font-weight: 700; }
+  .hint { margin: 8px 0 11px; color: var(--rh-muted); font-size: 11px; line-height: 1.7; }
+  .strong-hint { margin: 11px 0 0; padding-top: 11px; border-top: 1px solid var(--rh-border); }
+  textarea { width: 100%; min-height: 132px; resize: vertical; border: 1px solid var(--rh-border); border-radius: 14px; padding: 12px 13px; background: var(--rh-bg); color: var(--rh-text); font-size: 14px; line-height: 1.75; outline: none; transition: border-color .15s ease, box-shadow .15s ease; }
+  textarea:focus { border-color: var(--rh-accent); box-shadow: 0 0 0 3px var(--rh-accent-soft); }
+  textarea::placeholder { color: var(--rh-muted); opacity: .78; }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-top: 10px; }
+  .foot-note { color: var(--rh-muted); font-size: 10px; line-height: 1.5; }
+  .notice-list { margin-top: 5px; }
+  .notice { width: 100%; display: flex; align-items: flex-start; gap: 8px; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--rh-border); padding: 11px 0; color: var(--rh-text); }
+  .notice:first-child { border-top: 0; }
+  .notice-dot { flex: 0 0 auto; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--rh-accent); }
+  .notice.read .notice-dot { background: color-mix(in srgb, var(--rh-text) 22%, transparent); }
+  .notice-text { display: block; font-size: 12px; line-height: 1.65; color: var(--rh-secondary); }
+  .notice.read .notice-text { color: var(--rh-muted); }
+  .notice-time { display: block; margin-top: 2px; color: var(--rh-muted); font-size: 10px; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--rh-border); }
+  .setting-row:first-of-type { border-top: 0; margin-top: 5px; padding-top: 4px; }
+  .setting-row strong { display: block; font-size: 12px; }
+  .setting-row p { margin: 3px 0 0; color: var(--rh-muted); font-size: 11px; line-height: 1.65; }
+  .switch { width: 46px; height: 27px; flex: 0 0 auto; padding: 3px; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--rh-text) 17%, transparent); transition: background .18s ease; }
+  .switch span { display: block; width: 21px; height: 21px; border-radius: 50%; background: #fffdf8; box-shadow: 0 2px 5px rgba(0, 0, 0, .16); transition: transform .18s ease; }
+  .switch[aria-checked="true"] { background: var(--rh-button); }
+  .switch[aria-checked="true"] span { transform: translateX(19px); }
+  .history-list { margin-top: 5px; }
+  .history-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 0; border: 0; border-top: 1px solid var(--rh-border); background: transparent; color: var(--rh-text); text-align: left; }
+  .history-row:first-child { border-top: 0; }
+  .history-glyph { width: 32px; height: 32px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; font-family: "Songti SC", STSong, SimSun, serif; font-weight: 700; font-size: 15px; }
+  .history-row.daily .history-glyph { color: var(--rh-accent); background: var(--rh-accent-soft); }
+  .history-row.weekly .history-glyph { color: var(--rh-primary); background: var(--rh-primary-soft); }
+  .history-main { min-width: 0; flex: 1; }
+  .history-main strong { display: block; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-main small { display: block; margin-top: 2px; color: var(--rh-muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { padding: 10px 0 3px; color: var(--rh-muted); font-size: 12px; line-height: 1.7; text-align: center; }
+  .page-foot { margin: 21px 0 3px; text-align: center; color: var(--rh-muted); font-size: 10px; line-height: 1.7; }
+  .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: rgba(8, 19, 15, .47); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .sheet { position: relative; width: 100%; max-height: 88vh; overflow: auto; background: var(--rh-surface); color: var(--rh-text); border-radius: 24px 24px 0 0; padding: 10px 17px calc(17px + var(--dsh-safe-bottom, 0px)); box-shadow: 0 -14px 45px rgba(0, 0, 0, .24); animation: sheet-in .22s ease-out; }
+  @keyframes sheet-in { from { transform: translateY(28px); opacity: .7; } to { transform: translateY(0); opacity: 1; } }
+  .sheet-grab { width: 36px; height: 4px; margin: 0 auto 14px; border-radius: 999px; background: color-mix(in srgb, var(--rh-text) 21%, transparent); }
+  .sheet-x { position: absolute; top: 11px; right: 13px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--rh-text) 7%, transparent); color: var(--rh-text); font-size: 20px; line-height: 1; }
+  .sheet-tag { display: inline-block; margin-bottom: 7px; color: var(--rh-accent); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+  .sheet h2 { margin: 0 0 8px; font-family: "Songti SC", STSong, SimSun, serif; font-size: 23px; line-height: 1.35; padding-right: 28px; }
+  .sheet-desc { margin: 0 0 13px; color: var(--rh-secondary); font-size: 12px; line-height: 1.75; }
+  .preview-label { margin: 10px 0 6px; color: var(--rh-muted); font-size: 10px; letter-spacing: .06em; }
+  .preview-bubble { padding: 12px 13px; border-radius: 13px 13px 13px 4px; background: var(--rh-bg); border: 1px solid var(--rh-border); font-size: 13px; line-height: 1.7; }
+  .sheet-note { margin: 12px 0 15px; padding: 10px 11px; border-radius: 12px; background: var(--rh-primary-soft); color: var(--rh-secondary); font-size: 11px; line-height: 1.7; }
+  .sheet-note.demo { background: var(--rh-amber-soft); color: var(--rh-amber); }
+  .sheet-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .sheet-actions .btn { flex: 1; }
+  .report-content { color: var(--rh-text); font-size: 14px; line-height: 1.82; padding: 4px 1px 6px; overflow-wrap: anywhere; }
+  .report-content h1, .report-content h2, .report-content h3 { font-family: "Songti SC", STSong, SimSun, serif; line-height: 1.4; margin: 15px 0 7px; }
+  .report-content h1 { font-size: 22px; }
+  .report-content h2 { font-size: 19px; }
+  .report-content h3 { font-size: 16px; }
+  .report-content p { margin: 7px 0; }
+  .report-content ul, .report-content ol { margin: 7px 0; padding-left: 20px; }
+  .report-content li { margin: 3px 0; }
+  .report-content blockquote { margin: 8px 0; padding: 5px 10px; border-left: 3px solid var(--rh-accent); color: var(--rh-secondary); background: var(--rh-accent-soft); border-radius: 0 8px 8px 0; }
+  .report-content code { padding: 1px 4px; border-radius: 4px; background: color-mix(in srgb, var(--rh-text) 8%, transparent); font-size: .92em; }
+  .report-content hr { border: 0; border-top: 1px solid var(--rh-border); margin: 14px 0; }
+  .sheet-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--rh-border); }
+  .sheet-foot small { color: var(--rh-muted); font-size: 10px; overflow-wrap: anywhere; }
+  .toast-root { position: fixed; left: 0; right: 0; bottom: calc(16px + var(--dsh-safe-bottom, 0px)); z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 16px; pointer-events: none; }
+  .toast { max-width: 100%; padding: 9px 14px; border-radius: 999px; background: #1c352a; color: #fff8eb; font-size: 12px; line-height: 1.55; text-align: center; box-shadow: 0 8px 22px rgba(0, 0, 0, .2); animation: toast-in .2s ease-out; }
+  .toast.error { background: #8d3328; }
+  .toast.success { background: #1f5f49; }
+  @keyframes toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @media (min-width: 700px) {
+    .app { padding-left: calc(24px + var(--dsh-safe-left, 0px)); padding-right: calc(24px + var(--dsh-safe-right, 0px)); }
+    .hero { padding: 26px 28px 22px; }
+    .hero h2 { font-size: 34px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="head">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg"><rect width="180" height="180" rx="40" fill="#fff8f2"/><circle cx="51" cy="42" r="15.5" fill="#ff6a00"/><path d="M51 82V135M51 112C51 99 67 93 88 93C107 93 122 105 122 119V135" fill="none" stroke="#111" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div><h1>日报周报</h1><p id="today-line">正在连接电脑工作台…</p></div>
+      </div>
+      <span class="conn" id="conn-status"><i></i><span>连接中</span></span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-date" id="hero-date">REPORT DESK · AI-HUB</div>
+        <h2>到点写好，<br>由你确认再出发。</h2>
+        <p>日报周报在电脑上的 DSH 生成。你在手机上填写今日记录、查看报告，再由你决定是否发送。</p>
+        <div class="hero-meta">
+          <div><small>下次日报</small><strong id="next-daily">--</strong></div>
+          <div><small>下次周报</small><strong id="next-weekly">--</strong></div>
+        </div>
+        <div class="hero-actions">
+          <button class="hero-chip" type="button" data-scroll="worklog">填写今日记录</button>
+          <button class="hero-chip" type="button" data-act="generate" data-kind="daily">写日报</button>
+          <button class="hero-chip" type="button" data-act="generate" data-kind="weekly">写周报</button>
+        </div>
+      </section>
+
+      <div id="banner" class="banner" hidden></div>
+      <div id="fatal" class="fatal" hidden></div>
+
+      <section class="section" aria-label="本期报告">
+        <div class="section-head"><h2>本期报告</h2><span class="note" id="period-note"></span></div>
+        <div class="report-list" id="report-list"><div class="empty">正在读取报告…</div></div>
+      </section>
+
+      <section class="card" id="worklog">
+        <div class="card-head"><div><span class="kicker">SOURCE MATERIAL</span><h2>今日工作记录</h2></div><span class="chip neutral" id="worklog-date">今天</span></div>
+        <p class="hint">AI 只根据你写下的记录整理，不替你编造成果。周报会汇总本周记录和已完成的日报。</p>
+        <textarea id="worklog-input" maxlength="20000" placeholder="写下今天做了什么、进展、遇到的问题和明天计划…"></textarea>
+        <div class="card-foot"><span class="foot-note" id="worklog-state">记录只保存在电脑上的 reports/worklog。</span><button class="btn primary small" type="button" id="save-worklog">保存记录</button></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>通知与提醒</h2><span class="note" id="notice-count"></span></div>
+        <div id="notice-list" class="notice-list"><div class="empty">正在读取…</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>发送设置</h2><span class="chip neutral" id="channel-chip">本地演示</span></div>
+        <div class="setting-row"><div><strong>当前通知渠道</strong><p id="channel-desc">还没有连接真实通知渠道。</p></div></div>
+        <div class="setting-row"><div><strong>到点自动发送</strong><p id="auto-desc">每次生成后由你本人确认。</p></div><button type="button" class="switch" id="toggle-auto" role="switch" aria-checked="false" aria-label="到点自动发送"><span></span></button></div>
+        <p class="hint strong-hint">连接器账号、Webhook、收件人和时间等完整设置，请在电脑端 DSH 工作台修改。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>历史报告</h2><span class="note" id="history-count"></span></div>
+        <div id="history-list" class="history-list"><div class="empty">正在读取…</div></div>
+      </section>
+
+      <p class="page-foot">日报周报工作台 · <span id="footer-version">v1.4.0</span> · 数据保存在电脑工作区 · <span id="footer-copyright">© 2026 hlup.cn</span></p>
+    </main>
+  </div>
+  <div id="sheet-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+    const SERVICE = 'dsh-report-hub';
+    const PREFIX = '/report-hub/api/';
+    const CHANNEL_LABEL = {
+      demo: '本地演示',
+      'dingtalk-connector': '钉钉连接器',
+      'wecom-connector': '企业微信连接器',
+      'feishu-connector': '飞书连接器',
+      dingtalk: '钉钉群机器人',
+      wecom: '企业微信群机器人',
+      feishu: '飞书群机器人',
+    };
+    const SHORT_LABEL = { dingtalk: '钉钉', wecom: '企业微信', feishu: '飞书' };
+    let state = null;
+    let loading = false;
+    let busy = null;
+    let worklogDirty = false;
+    let sheet = null;
+    let offline = false;
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    function isConnector(channel) { return String(channel || '').endsWith('-connector'); }
+    function providerFor(channel) {
+      const value = String(channel || '');
+      for (const key of Object.keys(SHORT_LABEL)) if (value === key || value.startsWith(key + '-')) return key;
+      return '';
+    }
+    function channelLabel(channel) { return CHANNEL_LABEL[channel] || '通知渠道'; }
+    function deliveryLabel(channel) {
+      const provider = providerFor(channel);
+      if (!provider) return '通知渠道';
+      return SHORT_LABEL[provider] + (isConnector(channel) ? '连接器' : '群');
+    }
+    function fmtDateTime(iso) {
+      try { return new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); }
+      catch { return String(iso || '--'); }
+    }
+    function fmtNoticeTime(iso) {
+      try { return new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); }
+      catch { return String(iso || ''); }
+    }
+    function statusTone(status) {
+      if (status === 'completed') return 'coral';
+      if (status === 'sent') return 'green';
+      if (status === 'simulated' || status === 'send_failed') return 'amber';
+      return 'neutral';
+    }
+    function chip(label, tone) { return '<span class="chip ' + tone + '">' + esc(label) + '</span>'; }
+
+    function toast(message, tone = '') {
+      const root = $('#toast-root');
+      const el = document.createElement('div');
+      el.className = 'toast' + (tone ? ' ' + tone : '');
+      el.textContent = message;
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 3600);
+    }
+
+    function hostErrorMessage(code) {
+      const messages = {
+        'host-offline': '电脑上的 DSH 没连上，请确认电脑在线、DSH 正在运行且 AI-HUB 已连接。',
+        'service-unknown': '电脑上的日报周报扩展没有加载，请确认电脑端已安装 v1.4.0 并刷新插件。',
+        'path-not-allowed': '手机扩展没有权限访问该接口，请更新日报周报插件。',
+        'upstream-unreachable': '电脑工作台接口暂时连不上。',
+        'upstream-error': '电脑工作台返回了错误。',
+        'message-too-large': '提交的内容过大。',
+      };
+      return messages[code] || '';
+    }
+
+    async function api(path, { method = 'GET', body } = {}) {
+      if (typeof window.__dshHostFetch !== 'function') throw new Error('请在 AI-HUB 手机 App 中打开「日报周报」扩展。');
+      const init = { method, headers: {} };
+      if (body !== undefined) {
+        init.headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(body);
+      }
+      let response;
+      try { response = await window.__dshHostFetch(SERVICE, PREFIX + path, init); }
+      catch { throw new Error('电脑未连接，请确认 AI-HUB 已连接并配对电脑上的 DSH。'); }
+      let raw = '';
+      try { raw = await response.text(); } catch {}
+      let payload = null;
+      try { payload = raw ? JSON.parse(raw) : null; } catch {}
+      const failed = !response || !response.ok || !payload || payload.ok === false || (payload.code && payload.ok === undefined);
+      if (failed) {
+        const code = payload?.error?.code || payload?.code;
+        const error = new Error(payload?.error?.message || payload?.message || hostErrorMessage(code) || '电脑上的日报周报工作台暂时不可用。');
+        error.code = code;
+        throw error;
+      }
+      return payload.data;
+    }
+
+    function setBanner(message) {
+      const el = $('#banner');
+      if (!message) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.innerHTML = '<span>' + esc(message) + '</span><button type="button" class="link-btn" data-act="retry-load">重试</button>';
+    }
+    function renderConn() {
+      const el = $('#conn-status');
+      if (!el) return;
+      el.className = 'conn' + (offline ? ' offline' : state ? ' online' : '');
+      el.lastElementChild.textContent = offline ? '连接中断' : state ? '电脑已连接' : '连接中';
+    }
+    function renderFatal(error) {
+      const el = $('#fatal');
+      el.hidden = false;
+      el.innerHTML = '<strong>还没有连上电脑工作台</strong><p>' + esc(error.message) + '</p><button type="button" class="btn primary small" data-act="retry-load">重新连接</button>';
+      $('#report-list').innerHTML = '<div class="empty">等待连接电脑上的 DSH…</div>';
+    }
+
+    function renderReports() {
+      const root = $('#report-list');
+      if (!state) return;
+      const disabled = busy ? 'disabled' : '';
+      root.innerHTML = ['daily', 'weekly'].map((kind) => {
+        const label = kind === 'daily' ? '日报' : '周报';
+        const english = kind === 'daily' ? 'DAYBOOK' : 'WEEKLY';
+        const report = state.currentReports?.[kind];
+        if (!report) {
+          const isBusy = busy === 'generate:' + kind;
+          return '<article class="report-card ' + kind + '">' +
+            '<div class="rc-head"><div class="rc-title"><div class="rc-glyph">' + (kind === 'daily' ? '日' : '周') + '</div><div><h3>' + label + '</h3><small>' + english + '</small></div></div>' + chip('待生成', 'neutral') + '</div>' +
+            '<p class="rc-meta">每天按设定时间自动完成</p>' +
+            '<p class="rc-note">还没有开始。到点会自动完成，也可以现在就让 AI 写一份。</p>' +
+            '<div class="rc-actions"><button type="button" class="btn primary small" data-act="generate" data-kind="' + kind + '" ' + disabled + '>' + (isBusy ? 'AI 正在写…' : '写' + label) + '</button></div>' +
+            '</article>';
+        }
+        const note = (() => {
+          if (report.status === 'completed') return state.settings.autoSend ? '已经写好。自动发送只对开启之后新生成的报告生效；这份仍需你点一次同意。' : '已经写好，正在等你确认。同意前不会通知老板。';
+          if (report.status === 'sent') return (report.autoSent ? '已按你的预先授权，通过' : '已通过') + deliveryLabel(report.delivery?.channel) + '发送给老板，报告已留存。';
+          if (report.status === 'simulated') return state.settings.notifyChannel !== 'demo' ? '上次是演示发送，可以点击重试，实际发送给老板。' : '已完成本地演示发送，老板没有实际收到消息。';
+          if (report.status === 'send_failed') return report.autoSent && report.nextAutoRetryAt ? '自动发送暂未成功，将在 ' + fmtDateTime(report.nextAutoRetryAt) + ' 自动重试；也可以立即重试。' : '通知没有发送成功，可以点重试；报告内容不受影响。';
+          if (report.status === 'declined') return '你选择了暂不发送。本期不会自动再问；需要时可以重新发起同意。';
+          return '';
+        })();
+        const buttons = [];
+        if (report.status === 'completed') {
+          buttons.push('<button type="button" class="btn accent small" data-act="consent" data-id="' + esc(report.id) + '" ' + disabled + '>同意发送</button>');
+          buttons.push('<button type="button" class="btn ghost small" data-act="view" data-id="' + esc(report.id) + '">查看全文</button>');
+        } else if (report.status === 'declined') {
+          buttons.push('<button type="button" class="btn primary small" data-act="reopen" data-id="' + esc(report.id) + '" ' + disabled + '>重新发起同意</button>');
+          buttons.push('<button type="button" class="btn ghost small" data-act="view" data-id="' + esc(report.id) + '">查看全文</button>');
+        } else if (report.status === 'send_failed') {
+          buttons.push('<button type="button" class="btn accent small" data-act="retry-send" data-id="' + esc(report.id) + '" ' + disabled + '>重试发送</button>');
+          buttons.push('<button type="button" class="btn ghost small" data-act="view" data-id="' + esc(report.id) + '">查看全文</button>');
+        } else if (report.status === 'simulated' && state.settings.notifyChannel !== 'demo') {
+          buttons.push('<button type="button" class="btn accent small" data-act="retry-send" data-id="' + esc(report.id) + '" ' + disabled + '>用' + esc(channelLabel(state.settings.notifyChannel)) + '重发</button>');
+          buttons.push('<button type="button" class="btn ghost small" data-act="view" data-id="' + esc(report.id) + '">查看全文</button>');
+        } else {
+          buttons.push('<button type="button" class="btn ghost small" data-act="view" data-id="' + esc(report.id) + '">查看全文</button>');
+        }
+        return '<article class="report-card ' + kind + '">' +
+          '<div class="rc-head"><div class="rc-title"><div class="rc-glyph">' + (kind === 'daily' ? '日' : '周') + '</div><div><h3>' + label + '</h3><small>' + english + '</small></div></div>' + chip(report.statusLabel, statusTone(report.status)) + '</div>' +
+          '<p class="rc-meta">' + esc(report.subtitle || '') + '</p>' +
+          '<p class="rc-note">' + esc(note) + '</p>' +
+          (report.status === 'send_failed' && report.lastError ? '<div class="rc-error">' + esc(report.lastError) + '</div>' : '') +
+          '<div class="rc-actions">' + buttons.join('') + '</div>' +
+          '</article>';
+      }).join('');
+      const buttons = document.querySelectorAll('.hero-chip[data-act="generate"]');
+      buttons.forEach((button) => { button.disabled = Boolean(busy); });
+    }
+
+    function renderWorklog() {
+      if (!state) return;
+      $('#worklog-date').textContent = state.worklog.dateLabel || state.worklog.date;
+      const input = $('#worklog-input');
+      if (!worklogDirty && document.activeElement !== input) input.value = state.worklog.text || '';
+      else if (!worklogDirty) input.value = state.worklog.text || '';
+      $('#worklog-state').textContent = worklogDirty ? '有尚未保存的修改' : '记录只保存在电脑上的 reports/worklog。';
+      $('#save-worklog').disabled = Boolean(busy);
+      $('#save-worklog').textContent = busy === 'save' ? '保存中…' : '保存记录';
+    }
+
+    function renderNotices() {
+      if (!state) return;
+      const items = state.notifications || [];
+      const unread = items.filter((n) => !n.read).length;
+      $('#notice-count').textContent = unread ? unread + ' 条未读' : '';
+      if (!items.length) { $('#notice-list').innerHTML = '<div class="empty">报告完成与发送提醒会出现在这里。</div>'; return; }
+      $('#notice-list').innerHTML = items.slice(0, 8).map((n) =>
+        '<button type="button" class="notice ' + (n.read ? 'read' : '') + '" data-act="open-notice" data-id="' + esc(n.id) + '">' +
+        '<span class="notice-dot"></span><span class="notice-text">' + esc(n.text) + '<span class="notice-time">' + esc(fmtNoticeTime(n.createdAt)) + (n.read ? ' · 已读' : ' · 未读') + '</span></span></button>'
+      ).join('');
+    }
+
+    function renderSettings() {
+      if (!state) return;
+      const s = state.settings;
+      const channel = s.notifyChannel || 'demo';
+      const chipEl = $('#channel-chip');
+      chipEl.textContent = channelLabel(channel);
+      chipEl.className = 'chip ' + (channel === 'demo' ? 'neutral' : 'green');
+      if (channel === 'demo') {
+        $('#channel-desc').textContent = '还没有配置真实通知渠道。请在电脑端选择 DSH 连接器或群机器人 Webhook。';
+      } else if (isConnector(channel)) {
+        const target = s.connectorTarget || s.bossName;
+        $('#channel-desc').textContent = '通过电脑端 DSH 已登录的' + (SHORT_LABEL[providerFor(channel)] || '') + '连接器发送' + (target === '我' ? '给你自己。' : '给「' + target + '」。');
+      } else {
+        $('#channel-desc').textContent = '通过' + channelLabel(channel) + '发送到机器人所在的群。';
+      }
+      const enabled = Boolean(s.autoSend);
+      const toggle = $('#toggle-auto');
+      toggle.setAttribute('aria-checked', enabled ? 'true' : 'false');
+      toggle.disabled = Boolean(busy) || channel === 'demo';
+      $('#auto-desc').textContent = channel === 'demo'
+        ? '先在电脑端保存有效的通知渠道，才能开启自动发送。'
+        : enabled
+          ? '到点生成后会直接发送给老板（已预先授权）。'
+          : '每次生成后由你本人确认；开启后只影响之后新生成的报告。';
+    }
+
+    function renderHistory() {
+      if (!state) return;
+      const reports = state.reports || [];
+      $('#history-count').textContent = reports.length ? reports.length + ' 份' : '';
+      if (!reports.length) { $('#history-list').innerHTML = '<div class="empty">还没有生成的报告。</div>'; return; }
+      $('#history-list').innerHTML = reports.slice(0, 8).map((r) =>
+        '<button type="button" class="history-row ' + esc(r.kind) + '" data-act="view" data-id="' + esc(r.id) + '">' +
+        '<span class="history-glyph">' + (r.kind === 'daily' ? '日' : '周') + '</span>' +
+        '<span class="history-main"><strong>' + esc(r.title) + '</strong><small>' + esc(r.subtitle) + ' · ' + esc(fmtDateTime(r.completedAt)) + '</small></span>' +
+        chip(r.statusLabel, statusTone(r.status)) + '</button>'
+      ).join('');
+    }
+
+    function renderSheet() {
+      const root = $('#sheet-root');
+      if (!sheet) { root.innerHTML = ''; document.body.style.overflow = ''; return; }
+      if (sheet.type === 'consent') {
+        const report = state?.reports?.find((item) => item.id === sheet.reportId);
+        if (!report || report.status !== 'completed' || report.consent !== 'pending') { sheet = null; renderSheet(); return; }
+        const channel = state.settings.notifyChannel || 'demo';
+        const isDemo = channel === 'demo';
+        const provider = providerFor(channel);
+        const short = SHORT_LABEL[provider] || channelLabel(channel);
+        const target = state.settings.connectorTarget || state.settings.bossName;
+        const desc = isDemo
+          ? '同意后只会记录本次授权并完成本地演示发送，不会真正触达老板。'
+          : isConnector(channel)
+            ? '将使用电脑端 DSH 已登录的' + short + '连接器发送给「' + (target === '我' ? '你自己' : target) + '」。'
+            : '将发送到' + channelLabel(channel) + '所在的群。';
+        root.innerHTML = '<div class="modal-backdrop" data-act="backdrop"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">' +
+          '<div class="sheet-grab"></div><button type="button" class="sheet-x" data-act="close-sheet" aria-label="关闭">×</button>' +
+          '<span class="sheet-tag">发送确认</span>' +
+          '<h2 id="sheet-title">' + esc(report.kindLabel) + '已完成，<br>同意发送吗？</h2>' +
+          '<p class="sheet-desc">' + esc(desc) + '</p>' +
+          '<div class="preview-label">对方会看到</div><div class="preview-bubble">' + esc(report.employeeName + '的' + report.kindLabel + '已完成，请查看。') + '</div>' +
+          '<div class="sheet-note ' + (isDemo ? 'demo' : '') + '">' + (isDemo
+            ? '当前是本地演示，老板不会收到真实消息。可在电脑端配置 DSH 连接器或 Webhook 后再同意。'
+            : '只同意这一份，不会授权其他报告；通知是文字消息，完整报告保留在电脑工作台。') + '</div>' +
+          '<div class="sheet-actions"><button type="button" class="btn ghost" data-act="sheet-decline" data-id="' + esc(report.id) + '" ' + (busy ? 'disabled' : '') + '>暂不发送</button>' +
+          '<button type="button" class="btn accent" data-act="sheet-approve" data-id="' + esc(report.id) + '" ' + (busy ? 'disabled' : '') + '>' + (busy === 'approve' ? '发送中…' : isDemo ? '同意（演示发送）' : '同意并发送') + '</button></div></section></div>';
+        return;
+      }
+      if (sheet.type === 'view') {
+        root.innerHTML = '<div class="modal-backdrop" data-act="backdrop"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">' +
+          '<div class="sheet-grab"></div><button type="button" class="sheet-x" data-act="close-sheet" aria-label="关闭">×</button>' +
+          '<span class="sheet-tag">REPORT · ' + esc(sheet.report.kindLabel) + '</span>' +
+          '<h2 id="sheet-title">' + esc(sheet.report.title) + '</h2>' +
+          '<p class="sheet-desc">' + esc(sheet.report.subtitle) + ' · ' + chip(sheet.report.statusLabel, statusTone(sheet.report.status)) + '</p>' +
+          '<div class="report-content">' + renderMarkdown(sheet.content) + '</div>' +
+          '<div class="sheet-foot"><small>已保存在电脑工作区 ' + esc(sheet.report.file) + '</small><button type="button" class="btn primary small" data-act="close-sheet">关闭</button></div>' +
+          '</section></div>';
+      }
+      document.body.style.overflow = 'hidden';
+    }
+
+    function inlineMd(text) {
+      let s = esc(text);
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+      return s;
+    }
+    function renderMarkdown(markdown) {
+      const lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
+      const out = [];
+      let listType = '';
+      const closeList = () => { if (listType) { out.push('</' + listType + '>'); listType = ''; } };
+      for (const rawLine of lines) {
+        const line = rawLine.trimEnd();
+        if (!line.trim()) { closeList(); continue; }
+        let m;
+        if ((m = line.match(/^(#{1,4})\s+(.+)$/))) {
+          closeList(); const level = Math.min(m[1].length, 3);
+          out.push('<h' + level + '>' + inlineMd(m[2]) + '</h' + level + '>');
+        } else if (line.startsWith('> ')) {
+          closeList(); out.push('<blockquote>' + inlineMd(line.slice(2)) + '</blockquote>');
+        } else if ((m = line.match(/^\s*[-*]\s+(.+)$/))) {
+          if (listType !== 'ul') { closeList(); out.push('<ul>'); listType = 'ul'; }
+          out.push('<li>' + inlineMd(m[1]) + '</li>');
+        } else if ((m = line.match(/^\s*\d+[.)]\s+(.+)$/))) {
+          if (listType !== 'ol') { closeList(); out.push('<ol>'); listType = 'ol'; }
+          out.push('<li>' + inlineMd(m[1]) + '</li>');
+        } else if (/^-{3,}$/.test(line.trim())) {
+          closeList(); out.push('<hr>');
+        } else {
+          closeList(); out.push('<p>' + inlineMd(line) + '</p>');
+        }
+      }
+      closeList();
+      return out.join('');
+    }
+
+    function renderAll() {
+      if (!state) return;
+      const meta = state.meta || {};
+      $('#footer-version').textContent = 'v' + (meta.version || '1.4.0');
+      $('#footer-copyright').textContent = meta.copyright || '© 2026 hlup.cn';
+      $('#today-line').textContent = state.todayLabel;
+      $('#hero-date').textContent = state.weekLabel;
+      $('#next-daily').textContent = fmtDateTime(state.schedule?.dailyAt);
+      $('#next-weekly').textContent = fmtDateTime(state.schedule?.weeklyAt);
+      $('#period-note').textContent = state.todayLabel || '';
+      renderReports();
+      renderWorklog();
+      renderNotices();
+      renderSettings();
+      renderHistory();
+      renderSheet();
+      renderConn();
+    }
+
+    async function refresh(showError = false) {
+      if (loading) return;
+      loading = true;
+      try {
+        const data = await api('state');
+        offline = false;
+        setBanner('');
+        const fatal = $('#fatal');
+        fatal.hidden = true; fatal.innerHTML = '';
+        state = data;
+        renderAll();
+      } catch (error) {
+        offline = true;
+        setBanner(error.message);
+        if (!state) renderFatal(error);
+        else if (showError) toast(error.message, 'error');
+        renderConn();
+      } finally { loading = false; }
+    }
+
+    async function runAction(label, work, successMessage) {
+      if (busy) return;
+      busy = label;
+      renderAll();
+      try {
+        const result = await work();
+        return result;
+      } catch (error) {
+        toast(error.message || '操作失败，请稍后重试。', 'error');
+        return null;
+      } finally {
+        busy = null;
+        renderAll();
+      }
+    }
+
+    async function generate(kind) {
+      if (busy) return;
+      const label = kind === 'daily' ? '日报' : '周报';
+      await runAction('generate:' + kind, async () => {
+        const data = await api('reports/generate', { method: 'POST', body: { kind } });
+        state = data.state;
+        worklogDirty = false;
+        toast(data.alreadyCompleted ? '本期' + label + '已经完成。' : label + '已写好，请查看并确认。', data.alreadyCompleted ? '' : 'success');
+      });
+    }
+
+    async function saveWorklog() {
+      if (!state || busy) return;
+      const text = $('#worklog-input').value;
+      await runAction('save', async () => {
+        const data = await api('worklog', { method: 'POST', body: { date: state.worklog.date, text } });
+        state = data.state;
+        worklogDirty = false;
+        toast('今日工作记录已保存。', 'success');
+        $('#worklog-input').blur();
+      });
+    }
+
+    async function approve(id) {
+      if (busy) return;
+      const report = state?.reports?.find((item) => item.id === id);
+      await runAction('approve', async () => {
+        const data = await api('reports/approve', { method: 'POST', body: { id } });
+        sheet = null;
+        state = data.state;
+        const after = data.report;
+        if (after.status === 'sent') toast('同意已记录，报告完成通知已发送。', 'success');
+        else if (after.status === 'simulated') toast('已记录同意；当前是本地演示，老板没有实际收到。');
+        else if (after.status === 'send_failed') toast(after.lastError || '通知发送失败，请稍后重试。', 'error');
+        else toast('已记录同意。', 'success');
+      });
+    }
+
+    async function decline(id) {
+      await runAction('decline', async () => {
+        const data = await api('reports/decline', { method: 'POST', body: { id } });
+        sheet = null;
+        state = data.state;
+        toast('已选择暂不发送，本期不会自动再问。');
+      });
+    }
+
+    async function reopen(id) {
+      await runAction('reopen', async () => {
+        const data = await api('reports/reopen', { method: 'POST', body: { id } });
+        state = data.state;
+        toast('已重新发起同意，请确认是否发送。');
+      });
+    }
+
+    async function retrySend(id) {
+      if (busy) return;
+      await runAction('retry', async () => {
+        const data = await api('reports/approve', { method: 'POST', body: { id } });
+        state = data.state;
+        const after = data.report;
+        if (after.status === 'sent') toast('报告完成通知已发送。', 'success');
+        else if (after.status === 'send_failed') toast(after.lastError || '通知发送失败，请稍后重试。', 'error');
+        else toast('已处理发送。');
+      });
+    }
+
+    async function openReport(id) {
+      try {
+        const data = await api('report?id=' + encodeURIComponent(id));
+        sheet = { type: 'view', report: data.report, content: data.content };
+        renderSheet();
+      } catch (error) { toast(error.message, 'error'); }
+    }
+
+    async function openNotice(id) {
+      const notice = state?.notifications?.find((item) => item.id === id);
+      if (!notice) return;
+      try {
+        if (!notice.read) {
+          const data = await api('notifications/read', { method: 'POST', body: { id } });
+          state = data.state;
+          renderAll();
+        }
+      } catch (error) { toast(error.message, 'error'); }
+      if (notice.type === 'reminder') {
+        if (notice.action === 'worklog') {
+          $('#worklog').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          $('#worklog-input').focus();
+        } else {
+          $('#report-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+      await openReport(notice.reportId);
+    }
+
+    async function toggleAuto() {
+      if (!state || busy) return;
+      if (state.settings.notifyChannel === 'demo') {
+        toast('请先在电脑端保存有效的通知渠道，再开启自动发送。');
+        return;
+      }
+      const next = !state.settings.autoSend;
+      await runAction('settings', async () => {
+        const data = await api('settings', { method: 'POST', body: { autoSend: next } });
+        state = data.state;
+        toast(next ? '已开启到点自动发送（预先授权）。' : '已关闭自动发送，之后每份都会先问你。', 'success');
+      });
+    }
+
+    document.addEventListener('click', async (event) => {
+      const el = event.target.closest('[data-act],[data-scroll]');
+      if (!el) return;
+      if (el.dataset.scroll === 'worklog') {
+        $('#worklog').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => $('#worklog-input').focus(), 260);
+        return;
+      }
+      const act = el.dataset.act;
+      const id = el.dataset.id;
+      if (act === 'backdrop') { if (event.target === el) { sheet = null; renderSheet(); } return; }
+      if (act === 'close-sheet') { sheet = null; renderSheet(); return; }
+      if (act === 'retry-load') { await refresh(true); return; }
+      if (act === 'generate') { await generate(el.dataset.kind); return; }
+      if (act === 'consent') { sheet = { type: 'consent', reportId: id }; renderSheet(); return; }
+      if (act === 'view') { await openReport(id); return; }
+      if (act === 'sheet-approve') { await approve(id); return; }
+      if (act === 'sheet-decline') { await decline(id); return; }
+      if (act === 'reopen') { await reopen(id); return; }
+      if (act === 'retry-send') { await retrySend(id); return; }
+      if (act === 'open-notice') { await openNotice(id); return; }
+      if (act === 'toggle-auto') { await toggleAuto(); return; }
+    });
+
+    $('#save-worklog').addEventListener('click', saveWorklog);
+    $('#toggle-auto').addEventListener('click', toggleAuto);
+    $('#worklog-input').addEventListener('input', () => {
+      worklogDirty = true;
+      $('#worklog-state').textContent = '有尚未保存的修改';
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && sheet) { sheet = null; renderSheet(); return; }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && document.activeElement === $('#worklog-input')) {
+        event.preventDefault();
+        saveWorklog();
+      }
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
+    window.__dshToolbar = (id) => { if (id === 'refresh') refresh(true); };
+    window.addEventListener('dsh-toolbar-action', (event) => { if (event?.detail?.id === 'refresh') refresh(true); });
+    if (window.visualViewport) {
+      const adjust = () => {
+        const vv = window.visualViewport;
+        const keyboard = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        document.documentElement.style.setProperty('--rh-kb', Math.round(keyboard) + 'px');
+      };
+      window.visualViewport.addEventListener('resize', adjust);
+      window.visualViewport.addEventListener('scroll', adjust);
+    }
+    setInterval(() => { if (!document.hidden && !busy && !sheet) refresh(false); }, 15000);
+    refresh(false);
+  })();
+  </script>
+</body>
+</html>
