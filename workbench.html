@@ -194,7 +194,7 @@
     .modal-tag { display: inline-block; font-size: 10px; letter-spacing: .12em; color: var(--accent); font-weight: 700; margin-bottom: 12px; }
     .modal h2 { font-family: var(--serif); font-size: 27px; line-height: 1.35; margin: 0 0 10px; padding-right: 24px; }
     .modal-desc { font-size: 13px; line-height: 1.8; color: var(--ink-soft); margin: 0 0 18px; }
-    .preview-bubble { background: var(--green-soft); color: #2b5441; border-radius: 17px 17px 17px 5px; padding: 15px 17px; font-size: 14px; line-height: 1.65; margin: 0 0 15px; position: relative; }
+    .preview-bubble { background: var(--green-soft); color: #2b5441; border-radius: 17px 17px 17px 5px; padding: 15px 17px; font-size: 14px; line-height: 1.65; margin: 0 0 15px; position: relative; white-space: pre-line; }
     .preview-label { font-size: 10px; letter-spacing: .1em; color: var(--muted); margin-bottom: 7px; font-weight: 600; }
     .modal-note { display: flex; gap: 9px; border-radius: 12px; padding: 11px 12px; font-size: 11px; line-height: 1.65; margin: 0 0 20px; }
     .modal-note.demo { background: var(--amber-soft); color: #76551b; }
@@ -271,7 +271,7 @@
           <div class="hero-copy">
             <div class="eyebrow" id="today-line">今天</div>
             <h1>到点写好，<br>由你同意再出发。</h1>
-            <p>按你设置的时间完成日报和周报。每完成一份，先通知你查看；默认由你点「同意」后才通过钉钉、企业微信或飞书提醒老板，也可以在设置中预先授权自动发送。</p>
+            <p>按你设置的时间完成日报和周报。每完成一份，先通知你查看；默认由你点「同意」后才通过钉钉、企业微信或飞书把完整报告发给老板，也可以在设置中预先授权自动发送。</p>
           </div>
           <div class="hero-quick" aria-label="快捷操作">
             <button class="hero-quick-btn primary" type="button" data-quick="worklog">填写今日记录</button>
@@ -382,7 +382,7 @@
       </aside>
     </main>
     <footer class="footer" aria-label="页脚">
-      <span>日报周报工作台 · <span id="footer-version">v1.4.0</span> · 数据保存在本机工作区</span>
+      <span>日报周报工作台 · <span id="footer-version">v1.4.1</span> · 数据保存在本机工作区</span>
       <span id="footer-copyright">© 2026 hlup.cn</span>
     </footer>
   </div>
@@ -685,10 +685,10 @@
           $('#auto-send-hint').textContent = selected === 'demo'
             ? '自动发送需要先选择并保存有效的通知渠道（DSH 连接器或群机器人 Webhook）才能开启。'
             : connector
-              ? '预先授权：保存后，符合条件的报告生成完会立即通过' + channelLabel(selected) + '发送，不用再逐份点同意；发送失败会按 1 / 2 / 4 分钟自动重试 3 次。'
-              : '预先授权：保存后，符合条件的报告生成完会立即通过' + channelLabel(selected) + '发送，不用再逐份点同意；发送失败会按 1 / 2 / 4 分钟自动重试 3 次。';
+              ? '预先授权：保存后，符合条件的报告生成完会立即通过' + channelLabel(selected) + '发送完整报告，不用逐份点同意；发送失败会按 1 / 2 / 4 分钟自动重试 3 次。'
+              : '预先授权：保存后，符合条件的报告生成完会立即通过' + channelLabel(selected) + '发送完整报告，不用逐份点同意；发送失败会按 1 / 2 / 4 分钟自动重试 3 次。';
         } else {
-          $('#auto-send-hint').textContent = '默认由你本人在弹窗点同意后才发送；开启自动发送只影响开启之后新生成的报告。';
+          $('#auto-send-hint').textContent = '默认由你本人在弹窗点同意后才发送完整报告；开启自动发送只影响开启之后新生成的报告。';
         }
         renderConnectorStatus();
         if (connector && !connectorStatuses && !connectorsLoading && !connectorStatusError) loadConnectorStatus(false);
@@ -796,8 +796,8 @@
             actions = '<button class="btn btn-primary btn-small" type="button" disabled><span class="spinner"></span> 处理中</button>';
           } else if (report) {
             let note = '';
-            if (report.status === 'completed') note = state.settings.autoSend ? '已经写好。自动发送只对开启之后新生成的报告生效；这份是在开启前生成的，仍需你点一次「同意」。' : '已经写好，正在等你点「同意」。同意前不会通知老板。';
-            if (report.status === 'sent') note = (report.autoSent ? '已按你的预先授权，通过' : '已通过') + deliveryLabel(report.delivery?.channel) + '发送给老板，报告已留存在工作区。';
+            if (report.status === 'completed') note = state.settings.autoSend ? '已经写好。自动发送只对开启之后新生成的报告生效；这份是在开启前生成的，仍需你点一次「同意」。' : '已经写好，正在等你点「同意」。同意前不会把报告发给老板。';
+            if (report.status === 'sent') note = (report.autoSent ? '已按你的预先授权，通过' : '已通过') + deliveryLabel(report.delivery?.channel) + '发送完整报告给老板，报告同时保存在工作区。';
             if (report.status === 'simulated') note = state.settings.notifyChannel !== 'demo' ? '上次是演示发送，可点击「用' + activeProvider() + '重发」实际发送给老板。' : '已记录你的同意并完成本地演示发送。未配置通知渠道，老板没有实际收到消息。';
             if (report.status === 'send_failed') note = report.autoSent && report.nextAutoRetryAt ? '自动发送暂未成功，系统将在 ' + esc(formatShortDateTime(report.nextAutoRetryAt)) + ' 自动重试；也可以点击立即重试。' : '通知没有发送成功，可以点击重试；报告内容不受影响。';
             if (report.status === 'declined') note = '你选择了暂不发送。本期不会自动再问；需要时点击「重新发起同意」。';
@@ -852,7 +852,7 @@
         const fresh = announce ? markKnownNotices(data) : [];
         state = data;
         const meta = data.meta || {};
-        $('#footer-version').textContent = 'v' + (meta.version || '1.4.0');
+        $('#footer-version').textContent = 'v' + (meta.version || '1.4.1');
         $('#footer-copyright').textContent = meta.copyright || '© 2026 hlup.cn';
         updateTop(data);
         renderActions();
@@ -896,6 +896,7 @@
           const label = r.kindLabel;
           const boss = state.settings.bossName;
           const msg = r.employeeName + '的' + label + '已完成，请查看。';
+          const previewMessage = msg + '\n\n（随后附上完整' + label + '正文）';
           const channel = state.settings.notifyChannel;
           const provider = activeProvider();
           const connector = isConnectorChannel(channel);
@@ -909,18 +910,18 @@
           const desc = isDemo
             ? '你同意后，系统会记录这次同意并演示一条给' + esc(boss) + '的通知：'
             : connector
-              ? '你同意后，系统会立即用 DSH 已登录的' + esc(short) + '账号，把通知发送给「' + esc(targetText) + '」。'
-              : '你同意后，系统会立即向' + esc(boss) + '的' + esc(destination) + '发送通知：';
+              ? '你同意后，系统会立即用 DSH 已登录的' + esc(short) + '账号，把通知和完整' + esc(label) + '正文发送给「' + esc(targetText) + '」。'
+              : '你同意后，系统会立即向' + esc(boss) + '的' + esc(destination) + '发送通知和完整' + esc(label) + '正文：';
           root.innerHTML = '<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="consent-title">' +
             '<span class="modal-tag">技能二 · 发给老板</span>' +
             '<h2 id="consent-title">' + esc(label) + '已完成，<br>' + actionTitle + '</h2>' +
             '<p class="modal-desc">你的' + esc(r.subtitle) + '已经写好。' + desc + '</p>' +
-            '<div class="preview-label">对方会看到</div><div class="preview-bubble">' + esc(msg) + '</div>' +
+            '<div class="preview-label">对方会看到（通知 + 完整正文）</div><div class="preview-bubble">' + esc(previewMessage) + '</div>' +
             '<div class="modal-note ' + (isDemo ? 'demo' : 'feishu') + '"><span>●</span><span>' + (isDemo
               ? '还没有保存有效的通知渠道。点击同意只会记录本次授权并完成本地演示发送，<strong>不会真正触达老板</strong>。可以先在右侧选择 DSH 连接器并填写收件人，或用群机器人 Webhook 兜底。'
               : connector
-                ? '将通过 DSH 已登录的' + esc(short) + '账号连接器发送给「' + esc(targetText) + '」。只同意这一份，不会授权其他报告；通知是文字消息，完整报告保留在工作台。' + (channel === 'feishu-connector' ? '当前版本飞书连接器仅支持群聊。' : '')
-                : '将发送到已配置的' + esc(provider) + '。只同意这一份，不会授权其他报告；通知是文字消息，完整报告保留在工作台。') + '</span></div>' +
+                ? '将通过 DSH 已登录的' + esc(short) + '账号连接器发送给「' + esc(targetText) + '」。只同意这一份，不会授权其他报告；本次会发送通知和完整' + esc(label) + '正文，完整报告同时保留在工作区。' + (channel === 'feishu-connector' ? '当前版本飞书连接器仅支持群聊。' : '')
+                : '将发送到已配置的' + esc(provider) + '。只同意这一份，不会授权其他报告；本次会发送通知和完整' + esc(label) + '正文，完整报告同时保留在工作区。') + '</span></div>' +
             '<div class="modal-actions"><button class="btn btn-ghost" type="button" data-action="modal-view" data-id="' + esc(r.id) + '">先查看全文</button>' +
             '<button class="btn btn-ghost" type="button" data-action="modal-decline" data-id="' + esc(r.id) + '" ' + (actionBusy ? 'disabled' : '') + '>暂不发送</button>' +
             '<button class="btn btn-coral" type="button" data-action="modal-approve" data-id="' + esc(r.id) + '" ' + (actionBusy ? 'disabled' : '') + '>' + (actionBusy ? '<span class="spinner"></span> 处理中…' : (isDemo ? '同意（演示发送）' : '同意并发送')) + '</button></div></div></div>';
@@ -1001,9 +1002,9 @@
               const target = state.settings.connectorTarget;
               toast('已通过' + deliveryLabel(r.delivery.channel) + '发送到' + (target === '我' ? '你自己' : (target ? '「' + target + '」' : '目标会话')) + '。', 'success');
             } else if (r.status === 'sent') {
-              toast('已发送：' + state.settings.bossName + '的' + deliveryLabel(r.delivery?.channel) + '已收到' + r.kindLabel + '完成通知。', 'success');
+              toast('已发送：' + state.settings.bossName + '的' + deliveryLabel(r.delivery?.channel) + '已收到完整' + r.kindLabel + '报告。', 'success');
             } else if (r.status === 'simulated') toast('已记录同意，并完成本地演示发送；还没有配置有效通知渠道，老板没有实际收到消息。');
-            else if (r.status === 'send_failed') toast(r.lastError || '通知发送失败，请稍后重试。', 'error');
+            else if (r.status === 'send_failed') toast(r.lastError || '报告发送失败，请稍后重试。', 'error');
           }
         } catch (err) {
           actionBusy = false;
