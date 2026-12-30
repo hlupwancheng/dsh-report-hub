@@ -488,6 +488,7 @@ test('DSH connector channel sends only after consent, supports test messages, an
   assert.equal(sent.report.status, 'sent');
   assert.equal(sent.report.delivery.channel, 'dingtalk-connector');
   assert.equal(sent.report.delivery.messageId, null);
+  assert.equal(sent.report.delivery.format, 'full', 'new sends must record that the full report body was delivered');
   assert.deepEqual(connectorCalls, [{
     provider: 'dingtalk',
     target: '王总',
