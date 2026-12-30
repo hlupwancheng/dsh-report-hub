@@ -2,23 +2,23 @@
 
 一个 DeepSeek Harness（DSH）插件：在左侧栏加入 **「日报周报」** 入口。员工设置日报、周报的完成时间，DSH 根据员工自己的工作记录生成报告并保存为本地 Markdown，再按员工选择的授权方式通知老板。
 
-**版本：** 1.3.0　**DSH：** `^0.3.0-rc.3 || >=0.4.0-rc.1 <0.5.0-0`　**Node：** 20+　无原生依赖、无安装脚本。
+**版本：** 1.4.0　**DSH：** `^0.3.0-rc.3 || >=0.4.0-rc.1 <0.5.0-0`　**Node：** 20+　无原生依赖、无安装脚本。
 
 ![工作台总览](assets/screenshots/dashboard.png)
 
 ## 安装
 
-上架后，在 DSH 社区插件市场搜索 **日报周报** / **dsh-report-hub**，点击安装即可。市场条目指向预构建的 [GitHub Release v1.3.0 tarball](https://github.com/hlupwancheng/dsh-report-hub/releases/download/v1.3.0/dsh-report-hub-1.3.0.tgz)。
+上架后，在 DSH 社区插件市场搜索 **日报周报** / **dsh-report-hub**，点击安装即可。市场条目指向预构建的 [GitHub Release v1.4.0 tarball](https://github.com/hlupwancheng/dsh-report-hub/releases/download/v1.4.0/dsh-report-hub-1.4.0.tgz)。
 
 也可以从仓库 Release 手动安装：
 
 ```sh
-dsh plugin add https://github.com/hlupwancheng/dsh-report-hub/releases/download/v1.3.0/dsh-report-hub-1.3.0.tgz
+dsh plugin add https://github.com/hlupwancheng/dsh-report-hub/releases/download/v1.4.0/dsh-report-hub-1.4.0.tgz
 ```
 
 安装后打开 DSH 左侧栏的 **「日报周报」**。不需要自己搭服务器、编译或写环境文件。若侧栏暂未显示，重启或刷新 DSH。
 
-npm 发布（`dsh-report-hub@1.3.0`）可以在之后补充；市场安装不依赖 npm。
+npm 发布（`dsh-report-hub@1.4.0`）可以在之后补充；市场安装不依赖 npm。
 
 ## 员工怎么用
 
@@ -67,6 +67,26 @@ npm 发布（`dsh-report-hub@1.3.0`）可以在之后补充；市场安装不依
 
 开启自动发送后，如果发送失败，会按 **1 / 2 / 4 分钟** 自动重试共 3 次；工作台通知会显示失败/重试状态，也可以手动「立即重试」。成功后提醒自动消失。
 
+## AI-HUB 手机扩展（可选）
+
+电脑上的 DSH 安装移动端插件并让手机与电脑配对后，本插件还会随包提供一个可选的 AI-HUB 手机扩展。手机打开 **AI-HUB → 设置 → 扩展**，安装 **日报周报**，右栏会出现 **日报周报** 入口。
+
+手机页可以查看当期日报/周报和下次生成时间、追加或修改今日工作记录、写日报/写周报、查看全文、同意/暂不发送/重新发起同意、重试失败发送、查看通知，并在电脑端已配置真实渠道时切换预先授权的自动发送。连接器/Webhook 凭据、收件人和时间设置仍只在电脑端修改。
+
+前提：手机已配对并连接到运行 DSH 的电脑、电脑端已安装 v1.4.0、DSH 在线。报告和工作记录仍保存在电脑上。手机扩展通过 AI-HUB 的宿主通道访问电脑端工作台。AI-HUB 只是可选增强，不安装也能使用下面的通用指令。
+
+## 任意 DSH 对话里的快捷指令
+
+不需要安装 AI-HUB：只要能够与 DSH 对话（DSH 桌面、AI-HUB，或任何能到达 DSH Agent 的聊天入口），就可以用短指令控制日报。随包技能会把下面这些说法映射到原生工具：
+
+| 指令 | 执行结果 |
+|---|---|
+| 「日报状态」「今天日报什么状态」 | 读取当期状态、待同意、提醒和通知渠道模式。 |
+| 「记录：完成报价单；跟进交期」 | 把员工提供的事实追加到今日工作记录，不覆盖早先的记录。 |
+| 「写日报」「写周报」 | 依据已保存的工作记录生成当期日报或周报。 |
+| 「把日报发给老板」 | 检查发送状态；若仍是手动确认模式，必须由员工本人在工作台点同意。 |
+
+DSH 的钉钉/飞书/企业微信连接器是出站工具：登录连接器不会自动把你在这些 App 里发送的消息变成 DSH 对话。只有消息实际进入 DSH 对话时，才按上表调用日报工具。通知渠道、Webhook 兜底和员工同意规则不变；AI 始终不能代替员工点同意。详见 `skills/write-daily-weekly-report/SKILL.md`。
 ## 左侧栏与手机说明
 
 工作台是原生 **DSH Client 插件**：注册在 `sidebar.panellist` 和 `main` 槽位，日常使用就在 DSH 里面，不需要另记网址。页面是响应式布局（已检查 390px 宽度）。
@@ -75,10 +95,11 @@ npm 发布（`dsh-report-hub@1.3.0`）可以在之后补充；市场安装不依
 
 ## 原生工具与随包技能
 
-安装后自动注册三个 Agent 工具：
+安装后自动注册四个 Agent 工具：
 
 - `report_hub_status`：读取当期日报/周报、待同意、提醒、工作记录、时间和渠道状态；
 - `report_hub_save_worklog`：保存员工明确提供的工作记录；
+- `report_hub_append_worklog`：在对话指令中追加工作记录，不覆盖早先内容，也不会代点同意或发送；
 - `report_hub_generate`：生成当前日报或周报。发送仍按员工设置的同意模式进行，工具本身不能授予同意。
 
 插件还随包携带并自动注册两个技能（不用手动复制 `.dsh` 目录）：`write-daily-weekly-report`、`send-report-to-boss`。技能要求 AI 不绕过员工同意、不擅自修改连接器目标、Webhook 或自动发送设置。
@@ -89,6 +110,7 @@ npm 发布（`dsh-report-hub@1.3.0`）可以在之后补充；市场安装不依
 - 可用插件配置 `workspaceRoot` 或环境变量 `DSH_REPORT_HUB_WORKSPACE` 指定。
 - 报告：`reports/daily/YYYY-MM-DD.md`、`reports/weekly/YYYY-Www.md`。
 - 工作记录：`reports/worklog/YYYY-MM-DD.md`。
+- 桌面工作台和 AI-HUB 页面的页脚会显示来自 `package.json` 的版本号和统一版权 `© 2026 hlup.cn`。
 - 状态与回执：`reports/.state/state.json`，可能含 Webhook、加签密钥，以及你选择的连接器收件人/群名和目标类型；**不保存连接器令牌或内部会话/用户 ID**。请不要提交或分享该目录。
 
 插件无统计、遥测、云存储或额外第三方服务；模型调用走 DSH 已配置的默认模型；只通过你明确配置的连接器或 Webhook 发送，连接器调用复用 DSH 管理的 CLI 登录态。
@@ -98,7 +120,7 @@ npm 发布（`dsh-report-hub@1.3.0`）可以在之后补充；市场安装不依
 - 定时器运行在 DSH 宿主内，**DSH 需保持运行**；关机/睡眠/退出期间不执行。重启后，当前周期已到点且尚未生成的报告会尝试补做一次。
 - 连接器发送依赖 DSH 对应插件已安装并已连接。飞书连接器只支持群聊；企业微信只支持本人和机器人最近会话；钉钉要求姓名/群名唯一。
 - 群机器人只发群消息，不是个人单聊；连接器私聊仅在上述支持的范围内可用；当前版本不含机器人卡片回调。
-- 员工同意弹窗和全文查看在工作台里；手机访问需要可访问、有鉴权的 DSH 部署。
+- 员工同意弹窗和全文查看在工作台里；安装 AI-HUB 并连接电脑 DSH 后可以使用可选的手机扩展；其他手机访问需要可访问、有鉴权的 DSH 部署。
 - 没有工作记录不会编造或发送，会留下待处理提醒。
 - 连接器或 Webhook 接口返回成功只表示已受理，不代表收件人已读。
 
@@ -107,6 +129,8 @@ npm 发布（`dsh-report-hub@1.3.0`）可以在之后补充；市场安装不依
 | 员工同意弹窗 | 钉钉连接器 + 预先授权自动发送 |
 |---|---|
 | ![同意弹窗](assets/screenshots/consent.png) | ![自动发送设置](assets/screenshots/dingtalk-auto-send.png) |
+| **AI-HUB 手机扩展（可选）** | |
+| ![手机扩展](assets/screenshots/mobile.png) | |
 
 截图只使用虚构的演示数据（林晓 / 王总）。
 
@@ -119,6 +143,6 @@ node tests/core.test.mjs
 node tests/connectors.test.mjs
 ```
 
-30 项自动测试覆盖时区和定时、日报/周报独立、手动同意、连接器设置与发送、连接器 CLI 发现、钉钉加签、企业微信/飞书适配与错误映射、预授权自动发送、重试退避、提醒和测试消息。界面已在 DSH Desktop 0.3.0-rc.5 和 0.4.0-rc.1 上实测。
+36 项自动测试覆盖时区和定时、日报/周报独立、手动同意、连接器设置与发送、连接器 CLI 发现、钉钉加签、企业微信/飞书适配与错误映射、预授权自动发送、重试退避、提醒、测试消息、追加工作记录指令、共享页脚元数据和 AI-HUB 手机扩展打包。界面已在 DSH Desktop 0.3.0-rc.5 和 0.4.0-rc.1 上实测。
 
 许可证：MIT。
