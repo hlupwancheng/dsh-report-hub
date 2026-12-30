@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHmac } from 'node:crypto';
-import { ReportHub, getZonedParts, weekDatesFor, nextOccurrences, deliverToFeishu, deliverToDingTalk, deliverToWeCom } from '../core.js';
+import { ReportHub, APP_META, getZonedParts, weekDatesFor, nextOccurrences, deliverToFeishu, deliverToDingTalk, deliverToWeCom } from '../core.js';
 
 function tempRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'report-hub-test-'));
@@ -601,4 +601,22 @@ test('connector settings validate target kind, provider limits, and auto-send re
   assert.equal(wecom.deliveryMode, 'wecom-connector');
   assert.equal(wecom.autoSend, true);
   assert.equal(wecom.connectorTarget, '我');
+});
+
+test('appendWorklog preserves earlier notes for chat commands, and shared footer metadata is exposed', () => {
+  const { hub, clock } = makeHub();
+  hub.setWorklog('2026-12-18', '- 上午完成客户报价单\n- 跟进供应商交期');
+  const appended = hub.appendWorklog('2026-12-18', '完成项目评审\n- 整理明日计划');
+  const text = fs.readFileSync(path.join(hub.workspaceRoot, appended.text ? 'reports/worklog/2026-12-18.md' : ''), 'utf8');
+  assert.match(text, /上午完成客户报价单/);
+  assert.match(text, /跟进供应商交期/);
+  assert.match(text, /- 完成项目评审/);
+  assert.match(text, /- 整理明日计划/);
+  const state = hub.getPublicState(clock.now);
+  assert.match(state.worklog.text, /完成项目评审/);
+  assert.equal(state.meta.version, '1.4.0');
+  assert.equal(state.meta.copyright, '© 2026 hlup.cn');
+  assert.equal(APP_META.name, '日报周报工作台');
+  assert.throws(() => hub.appendWorklog('2026-12-18', '   '), (err) => err.code === 'EMPTY_WORKLOG');
+  assert.throws(() => hub.appendWorklog('2026-12-18', 'x'.repeat(20001)), (err) => err.code === 'WORKLOG_TOO_LONG');
 });
