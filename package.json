@@ -1,7 +1,7 @@
 {
   "name": "dsh-report-hub",
-  "version": "1.4.0",
-  "description": "DSH daily and weekly report plugin with a sidebar workbench, scheduled AI drafts, employee consent or pre-authorized auto-send, DSH DingTalk/WeCom/Feishu connectors, Webhook fallback, agent command tools, and an optional AI-HUB mobile extension.",
+  "version": "1.4.1",
+  "description": "DSH 日报周报插件：左侧栏工作台、到点自动生成日报/周报、完成与失败提醒；默认由员工点击同意后发送，或预先授权自动发送完整报告；优先使用 DSH 钉钉/企业微信/飞书连接器，支持群机器人 Webhook 兜底；提供 Agent 指令工具与可选的 AI-HUB 手机扩展。",
   "type": "module",
   "license": "MIT",
   "author": "hlupwancheng",
