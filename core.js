@@ -8,7 +8,7 @@ export const TIME_ZONE = 'Asia/Shanghai';
 export const KIND_LABEL = { daily: '日报', weekly: '周报' };
 export const WEEKDAY_LABEL = { 1: '星期一', 2: '星期二', 3: '星期三', 4: '星期四', 5: '星期五', 6: '星期六', 7: '星期日' };
 
-let packageVersion = '1.4.0';
+let packageVersion = '1.4.1';
 try {
   const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
   if (typeof pkg.version === 'string' && pkg.version.trim()) packageVersion = pkg.version.trim();
@@ -282,6 +282,34 @@ function deliveryProviderLabel(channel) {
   if (channel === 'wecom-webhook' || channel === 'wecom') return '企业微信';
   if (channel === 'feishu-webhook' || channel === 'feishu') return '飞书';
   return '通知渠道';
+}
+
+export const MAX_DELIVERY_MESSAGE_BYTES = 20000;
+const TRUNCATION_NOTE = '\n\n（报告较长，已截断；完整版请到日报周报工作台查看。）';
+
+function truncateUtf8(text, maxBytes) {
+  if (maxBytes <= 0) return '';
+  if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text;
+  let out = '';
+  let used = 0;
+  for (const ch of text) {
+    const size = Buffer.byteLength(ch, 'utf8');
+    if (used + size > maxBytes) break;
+    out += ch;
+    used += size;
+  }
+  return out.trimEnd();
+}
+
+export function buildBossReportMessage(report, content) {
+  const header = `${report.employeeName || ''}的${KIND_LABEL[report.kind] || '报告'}已完成，请查看。`;
+  const body = String(content ?? '').replace(/\r\n/g, '\n').trim();
+  if (!body) return header;
+  const full = `${header}\n\n${body}`;
+  if (Buffer.byteLength(full, 'utf8') <= MAX_DELIVERY_MESSAGE_BYTES) return full;
+  const budget = MAX_DELIVERY_MESSAGE_BYTES - Buffer.byteLength(`${header}\n\n${TRUNCATION_NOTE}`, 'utf8');
+  if (budget <= 0) return header;
+  return `${header}\n\n${truncateUtf8(body, budget)}${TRUNCATION_NOTE}`;
 }
 
 const CONNECTOR_CHANNELS = ['dingtalk-connector', 'wecom-connector', 'feishu-connector'];
@@ -917,9 +945,15 @@ export class ReportHub {
 
   async _sendCurrent(report) {
     const nowIso = this.now().toISOString();
-    const message = `${report.employeeName || this.state.settings.employeeName}的${KIND_LABEL[report.kind]}已完成，请查看。`;
+    const employeeName = report.employeeName || this.state.settings.employeeName;
     const channel = this._activeChannel();
     if (channel === 'demo') {
+      let message = `${employeeName}的${KIND_LABEL[report.kind]}已完成，请查看。`;
+      try {
+        message = buildBossReportMessage({ ...report, employeeName }, fs.readFileSync(path.join(this.workspaceRoot, report.file), 'utf8'));
+      } catch {
+        // The report body may be missing after manual file changes; the demo preview keeps the short notice.
+      }
       report.delivery = { channel: 'demo', status: 'simulated', preview: message, attemptedAt: nowIso, error: null };
       report.status = 'simulated';
       report.sentAt = null;
@@ -929,6 +963,8 @@ export class ReportHub {
     const channelName = deliveryModeFor(channel);
     const provider = deliveryProviderLabel(channelName);
     try {
+      const content = fs.readFileSync(path.join(this.workspaceRoot, report.file), 'utf8');
+      const message = buildBossReportMessage({ ...report, employeeName }, content);
       const result = await this._deliverActive(message);
       report.status = 'sent';
       report.sentAt = this.now().toISOString();
