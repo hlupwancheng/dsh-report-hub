@@ -954,7 +954,7 @@ export class ReportHub {
       } catch {
         // The report body may be missing after manual file changes; the demo preview keeps the short notice.
       }
-      report.delivery = { channel: 'demo', status: 'simulated', preview: message, attemptedAt: nowIso, error: null };
+      report.delivery = { channel: 'demo', status: 'simulated', format: 'full', preview: message, attemptedAt: nowIso, error: null };
       report.status = 'simulated';
       report.sentAt = null;
       report.lastError = null;
@@ -969,7 +969,7 @@ export class ReportHub {
       report.status = 'sent';
       report.sentAt = this.now().toISOString();
       report.lastError = null;
-      report.delivery = { channel: channelName, status: 'sent', messageId: result?.messageId || null, attemptedAt: nowIso, error: null };
+      report.delivery = { channel: channelName, status: 'sent', format: 'full', messageId: result?.messageId || null, attemptedAt: nowIso, error: null };
     } catch (err) {
       report.status = 'send_failed';
       report.lastError = `${provider}通知发送失败：${err?.message || err}`;
