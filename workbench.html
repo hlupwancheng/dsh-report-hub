@@ -200,6 +200,8 @@
     .modal-note.demo { background: var(--amber-soft); color: #76551b; }
     .modal-note.feishu { background: var(--green-soft); color: #355e4b; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 9px; flex-wrap: wrap; }
+    .modal-actions .btn-send { min-width: 132px; white-space: nowrap; }
+    .send-progress { margin: -6px 0 16px; color: var(--accent); font-size: 12px; font-weight: 600; line-height: 1.6; }
     .modal-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 17px; }
     .report-content { font-size: 14px; line-height: 1.9; color: #2d3f36; overflow-wrap: anywhere; }
     .report-content h1 { font-family: var(--serif); font-size: 29px; line-height: 1.3; margin: 0 0 6px; }
@@ -916,6 +918,7 @@
             '<span class="modal-tag">技能二 · 发给老板</span>' +
             '<h2 id="consent-title">' + esc(label) + '已完成，<br>' + actionTitle + '</h2>' +
             '<p class="modal-desc">你的' + esc(r.subtitle) + '已经写好。' + desc + '</p>' +
+            (actionBusy ? '<p class="send-progress" role="status">正在发送完整' + esc(label) + '，通常需要几秒，请稍候…</p>' : '') +
             '<div class="preview-label">对方会看到（通知 + 完整正文）</div><div class="preview-bubble">' + esc(previewMessage) + '</div>' +
             '<div class="modal-note ' + (isDemo ? 'demo' : 'feishu') + '"><span>●</span><span>' + (isDemo
               ? '还没有保存有效的通知渠道。点击同意只会记录本次授权并完成本地演示发送，<strong>不会真正触达老板</strong>。可以先在右侧选择 DSH 连接器并填写收件人，或用群机器人 Webhook 兜底。'
@@ -924,7 +927,7 @@
                 : '将发送到已配置的' + esc(provider) + '。只同意这一份，不会授权其他报告；本次会发送通知和完整' + esc(label) + '正文，完整报告同时保留在工作区。') + '</span></div>' +
             '<div class="modal-actions"><button class="btn btn-ghost" type="button" data-action="modal-view" data-id="' + esc(r.id) + '">先查看全文</button>' +
             '<button class="btn btn-ghost" type="button" data-action="modal-decline" data-id="' + esc(r.id) + '" ' + (actionBusy ? 'disabled' : '') + '>暂不发送</button>' +
-            '<button class="btn btn-coral" type="button" data-action="modal-approve" data-id="' + esc(r.id) + '" ' + (actionBusy ? 'disabled' : '') + '>' + (actionBusy ? '<span class="spinner"></span> 处理中…' : (isDemo ? '同意（演示发送）' : '同意并发送')) + '</button></div></div></div>';
+            '<button class="btn btn-coral btn-send" type="button" data-action="modal-approve" data-id="' + esc(r.id) + '" ' + (actionBusy ? 'disabled' : '') + '>' + (actionBusy ? '<span class="spinner"></span> 发送中…' : (isDemo ? '同意（演示发送）' : '同意并发送')) + '</button></div></div></div>';
           return;
         }
         if (modal.type === 'report') {
