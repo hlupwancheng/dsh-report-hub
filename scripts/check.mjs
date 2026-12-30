@@ -61,12 +61,22 @@ for (const quick of ['data-quick="worklog"', 'data-quick="daily"', 'data-quick="
 assert.ok(read('workbench.html').includes("event.key === 'Enter'"), 'workbench must support keyboard worklog saving');
 assert.ok(read('index.js').includes("name: 'report_hub_append_worklog'"), 'index.js must register the append-worklog command tool');
 assert.ok(read('client.js').includes('ICON_DATA_URI') && read('icon.svg').includes('data:image/png;base64,'), 'sidebar and plugin icons must use the new embedded artwork');
+assert.match(pkg.description, /日报周报插件/, 'package description shown by DSH plugin manager must be Chinese');
+const core = read('core.js');
+assert.ok(core.includes('buildBossReportMessage') && core.includes("fs.readFileSync(path.join(this.workspaceRoot, report.file), 'utf8')"), 'boss delivery must include the saved full report body');
+assert.ok(core.includes('MAX_DELIVERY_MESSAGE_BYTES'), 'delivery must enforce a message size limit');
+assert.ok(read('workbench.html').includes('对方会看到（通知 + 完整正文）'), 'desktop consent dialog must disclose the full report body');
+const client = read('client.js');
+assert.equal(client.includes('dsh-rh-barTitle'), false, 'embedded panel bar must not render the duplicate title');
+assert.ok(client.includes('dsh-rh-open') && client.includes('justify-content: flex-end') && client.includes('M14 4h6v6M20 4l-9 9'), 'embedded panel must render the right-aligned styled external-link button');
 const mobileManifest = json('extensions/report-hub/manifest.json');
 assert.equal(mobileManifest.apiVersion, '1');
 assert.equal(mobileManifest.main, 'index.html');
 assert.equal(mobileManifest.entry.name, '日报周报');
 assert.equal(mobileManifest.entry.slot, 'normal');
-assert.ok(read('extensions/report-hub/index.html').includes('hlup.cn') && read('extensions/report-hub/index.html').includes('__dshHostFetch'), 'mobile extension must expose the footer and use the AI-HUB host bridge');
+const mobileHtml = read('extensions/report-hub/index.html');
+assert.ok(mobileHtml.includes('hlup.cn') && mobileHtml.includes('__dshHostFetch'), 'mobile extension must expose the footer and use the AI-HUB host bridge');
+assert.ok(mobileHtml.includes('对方会看到（通知 + 完整正文）'), 'mobile consent dialog must disclose the full report body');
 
 const shots = json('screenshots.json');
 assert.ok(Array.isArray(shots) && shots.length >= 1 && shots.length <= 8);
