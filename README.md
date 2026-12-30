@@ -1,24 +1,24 @@
 # Daily & Weekly Report Hub for DSH
 
-A DeepSeek Harness (DSH) plugin that adds a **Reports** entry to the left sidebar. Employees set when their daily and weekly reports should be finished; DSH writes them from the employee's own work log, stores Markdown files locally, and notifies the boss only under the employee's chosen consent mode.
+A DeepSeek Harness (DSH) plugin that adds a **Reports** entry to the left sidebar. Employees set when their daily and weekly reports should be finished; DSH writes them from the employee's own work log, stores Markdown files locally, and sends the full report to the boss only under the employee's chosen consent mode.
 
-**Version:** 1.4.0 · **DSH:** `^0.3.0-rc.3 || >=0.4.0-rc.1 <0.5.0-0` · **Node:** 20+ · **No native dependencies or install scripts.**
+**Version:** 1.4.1 · **DSH:** `^0.3.0-rc.3 || >=0.4.0-rc.1 <0.5.0-0` · **Node:** 20+ · **No native dependencies or install scripts.**
 
 ![Dashboard](assets/screenshots/dashboard.png)
 
 ## Install
 
-After it is listed, open the DSH community plugin market, search for **Report Hub** / **dsh-report-hub**, and click Install. The listing points to the prebuilt [GitHub Release v1.4.0 tarball](https://github.com/hlupwancheng/dsh-report-hub/releases/download/v1.4.0/dsh-report-hub-1.4.0.tgz).
+After it is listed, open the DSH community plugin market, search for **Report Hub** / **dsh-report-hub**, and click Install. The listing points to the prebuilt [GitHub Release v1.4.1 tarball](https://github.com/hlupwancheng/dsh-report-hub/releases/download/v1.4.1/dsh-report-hub-1.4.1.tgz).
 
 Manual installation from this repository's release:
 
 ```sh
-dsh plugin add https://github.com/hlupwancheng/dsh-report-hub/releases/download/v1.4.0/dsh-report-hub-1.4.0.tgz
+dsh plugin add https://github.com/hlupwancheng/dsh-report-hub/releases/download/v1.4.1/dsh-report-hub-1.4.1.tgz
 ```
 
 After installation, open the **Reports** entry in the left sidebar (Chinese locale: **日报周报**). No web server, build step or environment file is required. Restart or refresh DSH if the sidebar entry is not visible yet.
 
-An npm publication (`dsh-report-hub@1.4.0`) may be made later; the market install does not depend on npm.
+An npm publication (`dsh-report-hub@1.4.1`) may be made later; the market install does not depend on npm.
 
 ## Quick start for an employee
 
@@ -37,7 +37,7 @@ An npm publication (`dsh-report-hub@1.4.0`) may be made later; the market instal
    - **Auto-send to the boss (pre-authorized):** saving this setting pre-authorizes automatic delivery for reports generated afterwards. At the scheduled time the report is written, saved and sent without another click. This requires a saved connector target or group-bot Webhook. Previously completed reports still need one manual confirmation.
 6. Keep DSH running. A status line in the dialog tells the employee whether delivery is real, which recipient will be used, or that it is only a local demo.
 
-Generated reports are stored as Markdown in the report workspace (see [Files and privacy](#files-and-privacy)). An employee inbox shows completion notices and reminders; a failed scheduled report tells the employee what to fill or retry.
+The confirmation dialog states that the message will contain the completion line **and the full report body**. Generated reports are stored as Markdown in the report workspace (see [Files and privacy](#files-and-privacy)). An employee inbox shows completion notices and reminders; a failed scheduled report tells the employee what to fill or retry.
 
 ## Notification channels: DSH connectors first, Webhooks as fallback
 
@@ -55,14 +55,15 @@ The plugin calls the CLI installed by DSH's own connector plugins. It does not r
 - Connector failures (not connected, expired token, blocked by policy, missing/duplicate target, no permission) are explicit; the plugin never reports a failed send as successful.
 - Connector CLIs are discovered from the DSH profile and cache directories. For custom installations, override the executable with `DSH_REPORT_HUB_DWS_CLI`, `DSH_REPORT_HUB_WECOM_CLI`, or `DSH_REPORT_HUB_LARK_CLI`.
 - Connector delivery depends on the DSH connector plugin being installed, signed in, and permitted by the tenant. If a connector is unavailable, use a group-bot Webhook below.
+- Connectors send a Markdown message: the completion line `xxx的日报已完成，请查看。` / `xxx的周报已完成，请查看。` followed by the full report body. The employee's consent dialog discloses that both the notice and the full body will be sent. Reports longer than the 20,000-byte message limit are truncated with a note to open the workbench for the full version.
 
 ### Group-bot Webhooks (fallback)
 
-All three use ordinary group custom-bot webhooks. The bot posts a plain text notification to the group where it was added; it is not a personal message.
+All three use ordinary group custom-bot webhooks. The bot posts a plain text message containing the completion line and the full report body to the group where it was added; it is not a personal message.
 
 | Channel | Webhook / security | Message |
 |---|---|---|
-| **DingTalk** | `https://oapi.dingtalk.com/robot/send?access_token=…`. Recommended: custom keyword **`已完成`**. Optional signing: paste the `SEC…` secret in the `钉钉加签密钥` field. | `xxx的日报已完成，请查看。` / `xxx的周报已完成，请查看。` |
+| **DingTalk** | `https://oapi.dingtalk.com/robot/send?access_token=…`. Recommended: custom keyword **`已完成`**. Optional signing: paste the `SEC…` secret in the `钉钉加签密钥` field. | `xxx的日报已完成，请查看。` + full report body / `xxx的周报已完成，请查看。` + full report body |
 | **WeCom (企业微信)** | `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…` from a WeCom group robot. | same |
 | **Feishu** | `https://open.feishu.cn/open-apis/bot/v2/hook/…` from a Feishu custom group bot. | same |
 
@@ -76,7 +77,7 @@ When the desktop DSH has the AI-HUB mobile plugin and the phone is paired to it,
 
 The mobile page can view the current daily/weekly report and next run times, append or replace today's work log, generate either report, open the full report, approve/decline/reopen, retry failed delivery, read notifications, and toggle pre-authorized auto-send when a real channel is already configured. Connector/Webhook credentials, recipient setup and schedule times stay on the desktop workbench.
 
-Requirements: the phone must be paired and connected to the desktop DSH, desktop plugin v1.4.0 installed, and DSH online. Reports and work logs remain on the computer. The extension uses AI-HUB's host bridge. AI-HUB is optional; the plugin works without it.
+Requirements: the phone must be paired and connected to the desktop DSH, desktop plugin v1.4.1 installed, and DSH online. Reports and work logs remain on the computer. The extension uses AI-HUB's host bridge. AI-HUB is optional; the plugin works without it.
 
 ## Quick commands in any DSH conversation
 
@@ -94,7 +95,7 @@ DSH connector plugins are outbound tools: signing in to DingTalk/Feishu/WeCom do
 
 The workbench is a native **DSH Client plugin** contribution: it registers an icon in `sidebar.panellist` and a page in `main`, so it looks like part of DSH rather than a separate service. The page is responsive (tested at 390 px wide).
 
-The workbench is served by the local DSH host. Employees on the same computer can use it from DSH directly. For a team server where employees approve from phones, deploy DSH behind an authenticated HTTPS endpoint with access control; the notification itself contains only the completion text.
+The workbench is served by the local DSH host. Employees on the same computer can use it from DSH directly. For a team server where employees approve from phones, deploy DSH behind an authenticated HTTPS endpoint with access control. Once the employee approves (or pre-authorizes auto-send), the delivered message already contains the full report body, so the recipient does not need to open the workbench. This version does not generate a clickable card with a public link.
 
 ## Agent tools and bundled skills
 
@@ -122,7 +123,7 @@ No analytics, telemetry, cloud storage or third-party service is used by the plu
 
 - DSH must be running for scheduled work. If the app is closed or the computer sleeps, the timer cannot fire. On restart, a current-period job whose time has passed is attempted once if it has not been generated.
 - Connector delivery needs the matching DSH connector plugin to be installed and connected. Feishu connector mode supports group chats only; WeCom connector mode is limited to yourself and the bot's recent conversations; DingTalk requires unambiguous name matching.
-- Group bots post to groups, not individual chats. Connector private messages are supported only where listed above; interactive card callbacks are not implemented.
+- Group bots post to groups, not individual chats. Connector private messages are supported only where listed above; messages are Markdown or plain text and interactive card callbacks are not implemented.
 - The employee confirmation UI and full-report viewing are in the workbench. AI-HUB can use the optional mobile extension while paired to the desktop DSH; other phone access requires an accessible authenticated DSH deployment.
 - Automatic self-reporting is intentionally source-bound: without a work log it cannot invent a report. Reminders and failure notices make this visible.
 - A successful connector/webhook response means the interface accepted the message; it does not mean the recipient has read it.
@@ -144,8 +145,9 @@ npm test
 # or
 node tests/core.test.mjs
 node tests/connectors.test.mjs
+node tests/mobile.test.mjs
 ```
 
-36 tests cover time-zone and schedule logic, independent daily/weekly delivery, manual consent, connector settings and delivery, connector CLI discovery, DingTalk signing, WeCom/Feishu adapters and error mapping, pre-authorized auto-send, retry/backoff, reminders, channel test messages, append-worklog chat commands, shared footer metadata, and AI-HUB mobile extension packaging. UI smoke tests are run against DSH Desktop 0.3.0-rc.5 and 0.4.0-rc.1.
+37 tests cover time-zone and schedule logic, independent daily/weekly delivery, manual consent, full-report delivery and safe truncation, connector settings and delivery, connector CLI discovery, DingTalk signing, WeCom/Feishu adapters and error mapping, pre-authorized auto-send, retry/backoff, reminders, channel test messages, append-worklog chat commands, shared footer metadata, and AI-HUB mobile extension packaging. UI smoke tests are run against DSH Desktop 0.3.0-rc.5 and 0.4.0-rc.1.
 
 License: MIT.
