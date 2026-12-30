@@ -392,7 +392,7 @@
         }
         const note = (() => {
       if (report.status === 'completed') return state.settings.autoSend ? '已经写好。自动发送只对开启之后新生成的报告生效；这份仍需你点一次同意。' : '已经写好，正在等你确认。同意前不会把报告发给老板。';
-      if (report.status === 'sent') return (report.autoSent ? '已按你的预先授权，通过' : '已通过') + deliveryLabel(report.delivery?.channel) + '发送完整报告给老板，报告同时保存在电脑工作区。';
+      if (report.status === 'sent') return (report.autoSent ? '已按你的预先授权，通过' : '已通过') + deliveryLabel(report.delivery?.channel) + (report.delivery?.format === 'full' ? '发送完整报告给老板，报告同时保存在电脑工作区。' : '发送给老板，报告同时保存在电脑工作区。');
           if (report.status === 'simulated') return state.settings.notifyChannel !== 'demo' ? '上次是演示发送，可以点击重试，实际发送给老板。' : '已完成本地演示发送，老板没有实际收到消息。';
       if (report.status === 'send_failed') return report.autoSent && report.nextAutoRetryAt ? '自动发送暂未成功，将在 ' + fmtDateTime(report.nextAutoRetryAt) + ' 自动重试；也可以立即重试。' : '报告没有发送成功，可以点重试；工作区里的报告不受影响。';
           if (report.status === 'declined') return '你选择了暂不发送。本期不会自动再问；需要时可以重新发起同意。';
