@@ -69,6 +69,7 @@ test('desktop quick actions, keyboard save, and dynamic footer copyright are pre
   assert.ok(html.includes("meta.version || '1.4.1'") && html.includes("meta.copyright || '© 2026 hlup.cn'"), 'desktop footer must use shared metadata');
   assert.ok(html.includes('对方会看到（通知 + 完整正文）'), 'desktop consent preview must disclose the full report body');
   assert.ok(html.includes("report.delivery?.format === 'full'"), 'legacy sends without the full-body marker must not claim a full-report delivery');
+  assert.ok(html.includes('class="btn btn-coral btn-send"') && html.includes('正在发送完整'), 'pending send must keep a stable button width and show a progress message');
   const client = read('client.js');
   assert.equal(client.includes('dsh-rh-barTitle'), false, 'embedded panel bar must not render the duplicate title');
   assert.ok(client.includes('dsh-rh-open') && client.includes('M14 4h6v6M20 4l-9 9'), 'embedded panel must render the styled external-link button');
@@ -76,6 +77,7 @@ test('desktop quick actions, keyboard save, and dynamic footer copyright are pre
   const mobileHtml = read('extensions/report-hub/index.html');
   assert.ok(mobileHtml.includes('对方会看到（通知 + 完整正文）'), 'mobile consent preview must disclose the full report body');
   assert.ok(mobileHtml.includes("report.delivery?.format === 'full'"), 'mobile must distinguish legacy sends from full-report deliveries');
+  assert.ok(mobileHtml.includes('sheet-progress') && mobileHtml.includes('正在发送完整'), 'mobile pending send must show a progress message');
   assert.ok(mobileHtml.includes("meta.version || '1.4.1'"));
 });
 
