@@ -68,6 +68,7 @@ assert.ok(core.includes('MAX_DELIVERY_MESSAGE_BYTES'), 'delivery must enforce a 
 assert.ok(core.includes("format: 'full'"), 'new sends must record the full-report delivery format');
 assert.ok(read('workbench.html').includes('对方会看到（通知 + 完整正文）'), 'desktop consent dialog must disclose the full report body');
 assert.ok(read('workbench.html').includes("report.delivery?.format === 'full'"), 'desktop must not label legacy sends as full-report deliveries');
+assert.ok(read('workbench.html').includes('btn-send') && read('workbench.html').includes('正在发送完整'), 'desktop send button must stay stable and show progress while waiting');
 const client = read('client.js');
 assert.equal(client.includes('dsh-rh-barTitle'), false, 'embedded panel bar must not render the duplicate title');
 assert.ok(client.includes('dsh-rh-open') && client.includes('justify-content: flex-end') && client.includes('M14 4h6v6M20 4l-9 9'), 'embedded panel must render the right-aligned styled external-link button');
