@@ -1,0 +1,16 @@
+{
+  "name": "日报周报",
+  "version": "1.0.0",
+  "apiVersion": "1",
+  "main": "index.html",
+  "description": "在 AI-HUB 手机上填写工作记录、生成和查看日报周报、同意发送。",
+  "purpose": "连接电脑端 DSH 的日报周报工作台，在手机上进行日常填写、生成、查看和发送确认。",
+  "entry": {
+    "name": "日报周报",
+    "slot": "normal",
+    "icon": true
+  },
+  "toolbar": [
+    { "id": "refresh", "label": "刷新", "icon": "refresh" }
+  ]
+}
