@@ -8,6 +8,19 @@ export const TIME_ZONE = 'Asia/Shanghai';
 export const KIND_LABEL = { daily: '日报', weekly: '周报' };
 export const WEEKDAY_LABEL = { 1: '星期一', 2: '星期二', 3: '星期三', 4: '星期四', 5: '星期五', 6: '星期六', 7: '星期日' };
 
+let packageVersion = '1.4.0';
+try {
+  const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+  if (typeof pkg.version === 'string' && pkg.version.trim()) packageVersion = pkg.version.trim();
+} catch {
+  // Keep the build-time fallback if package metadata cannot be read.
+}
+export const APP_META = Object.freeze({
+  name: '日报周报工作台',
+  version: packageVersion,
+  copyright: '© 2026 hlup.cn',
+});
+
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const FEISHU_RE = /^https:\/\/open\.(?:feishu\.cn|larksuite\.com)\/open-apis\/bot\/v2\/hook\/[A-Za-z0-9_-]+(?:\?.*)?$/;
@@ -557,6 +570,7 @@ export class ReportHub {
       worklog: { date: p.date, dateLabel: p.dateLabel, text: this._readWorklog(p.date) },
       schedule: { dailyAt: next.dailyAt, weeklyAt: next.weeklyAt, timezone: TIME_ZONE },
       deliveryMode: deliveryModeFor(this._activeChannel()),
+      meta: APP_META,
     };
   }
 
@@ -699,6 +713,17 @@ export class ReportHub {
     const normalized = value.replace(/\r\n/g, '\n').trimEnd() + '\n';
     atomicWrite(file, normalized);
     return { date, text: normalized };
+  }
+
+  appendWorklog(date, text) {
+    parseDateString(String(date));
+    const value = String(text ?? '').replace(/\r\n/g, '\n').trim();
+    if (!value) throw new HubError('EMPTY_WORKLOG', '要追加的工作记录不能为空。');
+    const additions = value.split('\n').map((line) => line.trim()).filter(Boolean)
+      .map((line) => /^[-*]\s+/.test(line) ? line : `- ${line}`);
+    const existing = this._readWorklog(date).replace(/\r\n/g, '\n').trimEnd();
+    const combined = `${existing ? `${existing}\n` : ''}${additions.join('\n')}\n`;
+    return this.setWorklog(date, combined);
   }
 
   _buildPrompt(kind, parts) {
