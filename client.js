@@ -34,26 +34,36 @@ window.__ModuleLoader__.load({
         flex: none;
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-end;
         gap: 12px;
         padding: 8px 14px;
-        background: #f2ede3;
+        background: linear-gradient(180deg, #f7f2e9 0%, #f0e9dc 100%);
         border-bottom: 1px solid #dfd5c3;
         color: #586a61;
         font-size: 12px;
       }
-      .dsh-rh-barTitle { font-weight: 600; color: #21362e; }
       .dsh-rh-open {
         appearance: none;
-        border: 1px solid #d6c9b5;
-        background: #fffdf8;
-        color: #21362e;
-        border-radius: 8px;
-        padding: 4px 9px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid rgba(255,255,255,.16);
+        background: linear-gradient(135deg, #1c5a46 0%, #2f755d 100%);
+        color: #fff8ea;
+        border-radius: 999px;
+        padding: 7px 14px 7px 12px;
         cursor: pointer;
-        font-size: 11px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: .01em;
+        box-shadow: 0 3px 10px rgba(28,90,70,.22), inset 0 1px 0 rgba(255,255,255,.12);
+        transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
       }
-      .dsh-rh-open:hover { border-color: #9f8b73; }
+      .dsh-rh-open:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 5px 14px rgba(28,90,70,.3), inset 0 1px 0 rgba(255,255,255,.14); }
+      .dsh-rh-open:active { transform: translateY(0); box-shadow: 0 2px 6px rgba(28,90,70,.22); }
+      .dsh-rh-open:focus-visible { outline: 2px solid #df6638; outline-offset: 2px; }
+      .dsh-rh-open svg { width: 14px; height: 14px; flex: none; }
       .dsh-rh-frame {
         flex: 1 1 auto;
         width: 100%;
@@ -112,12 +122,22 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'dsh-rh-bar' },
-          h('span', { className: 'dsh-rh-barTitle' }, t('nav.title')),
           h('button', {
             type: 'button',
             className: 'dsh-rh-open',
+            title: t('open.external'),
             onClick: () => window.open(externalWorkbenchUrl(), '_blank', 'noopener,noreferrer'),
-          }, t('open.external')),
+          },
+          h('svg', {
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: 'currentColor',
+            strokeWidth: 1.9,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+            'aria-hidden': 'true',
+          }, h('path', { d: 'M14 4h6v6M20 4l-9 9M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4' })),
+          h('span', null, t('open.external'))),
         ),
         h('iframe', {
           className: 'dsh-rh-frame',
