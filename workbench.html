@@ -70,6 +70,13 @@
     .flow-num { flex: 0 0 auto; width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: #f7d4ba; border: 1px solid rgba(247,212,186,.38); }
     .flow-step strong { display: block; color: #fff7e9; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .flow-step small { display: block; color: #aebfb3; font-size: 10px; margin-top: 2px; white-space: nowrap; }
+    .hero-quick { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    .hero-quick-btn { appearance: none; border: 1px solid rgba(255,244,222,.22); background: rgba(255,255,255,.08); color: #fff7e8; border-radius: 999px; padding: 9px 14px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .16s ease, transform .16s ease, border-color .16s ease; display: inline-flex; align-items: center; gap: 6px; }
+    .hero-quick-btn:hover { background: rgba(255,255,255,.15); border-color: rgba(255,244,222,.4); transform: translateY(-1px); }
+    .hero-quick-btn:active { transform: translateY(0); }
+    .hero-quick-btn.primary { background: var(--accent); border-color: transparent; color: #fffaf3; box-shadow: 0 6px 16px rgba(212,99,59,.24); }
+    .hero-quick-btn.primary:hover { background: #c25a34; }
+    .hero-quick + .flow { margin-top: 18px; }
     .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
     .report-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: 0 8px 24px rgba(49,44,33,.035); display: flex; flex-direction: column; min-height: 268px; position: relative; overflow: hidden; }
     .report-card.daily { border-top: 3px solid var(--accent); }
@@ -118,6 +125,9 @@
     .worklog-card textarea:focus { border-color: #bb8f79; box-shadow: 0 0 0 3px rgba(212,99,59,.09); background: #fffdf8; }
     .worklog-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 11px; }
     .save-state { color: var(--muted); font-size: 11px; }
+    .kbd-hint { margin-left: auto; color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .settings-card.attention { box-shadow: 0 0 0 3px rgba(212,99,59,.14), 0 8px 24px rgba(49,44,33,.05); }
+    .footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 22px 4px 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
     .history-card { margin-top: 18px; padding: 24px; }
     .history-list { margin: 14px 0 0; display: flex; flex-direction: column; gap: 1px; }
     .history-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 13px; align-items: center; padding: 11px 2px; border-bottom: 1px solid #eee7da; }
@@ -224,6 +234,9 @@
       .hero { padding: 26px 23px 24px; border-radius: 24px; }
       .hero h1 { font-size: 33px; }
       .flow { grid-template-columns: 1fr 1fr; gap: 15px 10px; margin-top: 22px; }
+      .hero-quick { gap: 6px; margin-top: 16px; }
+      .hero-quick-btn { padding: 8px 11px; font-size: 11px; }
+      .kbd-hint { display: none; }
       .action-grid { grid-template-columns: 1fr; }
       .report-card { min-height: 0; }
       .rail { display: flex; }
@@ -243,7 +256,7 @@
   <div class="shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg"><circle cx="51" cy="42" r="15.5" fill="#ff6a00"/><path d="M51 82V135M51 112C51 99 67 93 88 93C107 93 122 105 122 119V135" fill="none" stroke="#111111" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg"><image width="180" height="180" href="data:image/png;base64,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" /></svg></div>
         <div>日报周报工作台<small>REPORT DESK · LOCAL</small></div>
       </div>
       <div class="top-right">
@@ -259,6 +272,12 @@
             <div class="eyebrow" id="today-line">今天</div>
             <h1>到点写好，<br>由你同意再出发。</h1>
             <p>按你设置的时间完成日报和周报。每完成一份，先通知你查看；默认由你点「同意」后才通过钉钉、企业微信或飞书提醒老板，也可以在设置中预先授权自动发送。</p>
+          </div>
+          <div class="hero-quick" aria-label="快捷操作">
+            <button class="hero-quick-btn primary" type="button" data-quick="worklog">填写今日记录</button>
+            <button class="hero-quick-btn" type="button" data-quick="daily">写日报</button>
+            <button class="hero-quick-btn" type="button" data-quick="weekly">写周报</button>
+            <button class="hero-quick-btn" type="button" data-quick="settings">发送设置</button>
           </div>
           <div class="flow" aria-label="工作流程">
             <div class="flow-step"><span class="flow-num">01</span><div><strong>设定完成时间</strong><small>日报每天 · 周报每周</small></div></div>
@@ -285,6 +304,7 @@
           <textarea id="worklog-input" maxlength="20000" placeholder="写下今天做了什么、进展、遇到的问题和明天准备做什么。&#10;&#10;例如：&#10;· 完成客户报价单并发送给王经理&#10;· 跟进供应商交期，预计周五到货"></textarea>
           <div class="worklog-foot">
             <span class="save-state" id="worklog-save-state">记录只保存在本工作区的 reports/worklog 文件夹。</span>
+            <span class="kbd-hint">Ctrl / ⌘ + Enter 保存</span>
             <button class="btn btn-ghost btn-small" type="button" id="save-worklog">保存工作记录</button>
           </div>
         </section>
@@ -307,7 +327,7 @@
           <div class="notice-list" id="notice-list"><div class="empty">报告完成时，通知会出现在这里。</div></div>
         </section>
 
-        <section class="card settings-card">
+        <section class="card settings-card" id="settings-card">
           <div class="settings-title"><h2>时间与发送设置</h2></div>
           <div class="channel-badge demo" id="channel-badge"><span class="dot"></span><span>当前为本地演示发送。</span></div>
           <form id="settings-form" autocomplete="off">
@@ -361,6 +381,10 @@
         </section>
       </aside>
     </main>
+    <footer class="footer" aria-label="页脚">
+      <span>日报周报工作台 · <span id="footer-version">v1.4.0</span> · 数据保存在本机工作区</span>
+      <span id="footer-copyright">© 2026 hlup.cn</span>
+    </footer>
   </div>
 
   <div id="modal-root"></div>
@@ -827,6 +851,9 @@
       function applyState(data, { announce = true, forceWorklog = false, forceSettings = false } = {}) {
         const fresh = announce ? markKnownNotices(data) : [];
         state = data;
+        const meta = data.meta || {};
+        $('#footer-version').textContent = 'v' + (meta.version || '1.4.0');
+        $('#footer-copyright').textContent = meta.copyright || '© 2026 hlup.cn';
         updateTop(data);
         renderActions();
         renderNotifications();
@@ -1030,8 +1057,8 @@
       }
 
       async function saveWorklog() {
-        if (!state) return;
         const button = $('#save-worklog');
+        if (!state || button.disabled) return;
         const text = $('#worklog-input').value;
         button.disabled = true;
         button.innerHTML = '<span class="spinner"></span> 保存中';
@@ -1099,6 +1126,28 @@
         finally { button.disabled = false; button.textContent = '发送测试消息'; }
       }
 
+      document.querySelectorAll('.hero-quick [data-quick]').forEach((button) => {
+        button.addEventListener('click', () => {
+          if (!state) return;
+          const quick = button.dataset.quick;
+          if (quick === 'worklog') {
+            $('#worklog-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => $('#worklog-input').focus(), 280);
+            return;
+          }
+          if (quick === 'settings') {
+            const card = $('#settings-card');
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            card.classList.remove('attention');
+            void card.offsetWidth;
+            card.classList.add('attention');
+            setTimeout(() => card.classList.remove('attention'), 1300);
+            return;
+          }
+          if (quick === 'daily' || quick === 'weekly') generate(quick);
+        });
+      });
+
       document.addEventListener('click', async (event) => {
         const target = event.target.closest('[data-action]');
         if (!target) return;
@@ -1159,6 +1208,12 @@
       $('#worklog-input').addEventListener('input', () => {
         worklogDirty = true;
         $('#worklog-save-state').textContent = '有尚未保存的修改';
+      });
+      $('#worklog-input').addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+          event.preventDefault();
+          saveWorklog();
+        }
       });
       $('#save-worklog').addEventListener('click', saveWorklog);
       document.addEventListener('visibilitychange', () => {
