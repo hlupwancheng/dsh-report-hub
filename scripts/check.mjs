@@ -21,14 +21,18 @@ assert.equal(pkg.dsh.client.platform, 'web');
 assert.equal(pkg.dsh.client.immediately, true);
 assert.equal(pkg.repository.url, 'git+https://github.com/hlupwancheng/dsh-report-hub.git');
 assert.equal(pkg.bugs.url, 'https://github.com/hlupwancheng/dsh-report-hub/issues');
-for (const p of ['index.js', 'client.js', 'core.js', 'connectors.js', 'workbench.html', 'cordis.patch.yml', 'icon.svg', 'README.md', 'README.zh.md', 'LICENSE', 'screenshots.json', 'skills', 'assets/**/*']) {
+assert.equal(pkg.dshMobileExtensions, 'extensions');
+assert.deepEqual(pkg.dshMobileDataServices, [{ service: 'dsh-report-hub', allow: ['/report-hub/api/'] }]);
+assert.equal(pkg.exports['./package.json'], './package.json');
+for (const p of ['index.js', 'client.js', 'core.js', 'connectors.js', 'workbench.html', 'cordis.patch.yml', 'icon.svg', 'README.md', 'README.zh.md', 'LICENSE', 'screenshots.json', 'skills', 'extensions/**', 'assets/**/*']) {
   assert.ok(pkg.files.includes(p), `files[] missing ${p}`);
 }
-for (const p of ['index.js', 'client.js', 'core.js', 'connectors.js', 'workbench.html', 'ctl.py', 'LICENSE', 'icon.svg', 'README.md', 'README.zh.md', 'screenshots.json', 'assets/icon-180.png']) {
+for (const p of ['index.js', 'client.js', 'core.js', 'connectors.js', 'workbench.html', 'ctl.py', 'LICENSE', 'icon.svg', 'README.md', 'README.zh.md', 'screenshots.json', 'assets/icon-180.png', 'assets/icon-1024.png', 'extensions/report-hub/manifest.json', 'extensions/report-hub/index.html', 'extensions/report-hub/icon.png']) {
   assert.ok(fs.statSync(file(p)).isFile(), `missing ${p}`);
 }
 assert.ok(pkg.scripts.test.includes('tests/core.test.mjs'), 'test script must run core tests');
 assert.ok(pkg.scripts.test.includes('tests/connectors.test.mjs'), 'test script must run connector tests');
+assert.ok(pkg.scripts.test.includes('tests/mobile.test.mjs'), 'test script must run mobile extension tests');
 assert.ok(read('client.js').includes("id: 'dsh-report-hub'"), 'client module id must equal npm package name');
 const patch = read('cordis.patch.yml');
 assert.ok(patch.includes("name: 'dsh-report-hub'"));
@@ -50,6 +54,19 @@ for (const marker of ['dingtalk-connector', 'wecom-connector', 'feishu-connector
 assert.ok(read('connectors.js').includes('sendViaConnector'), 'connectors.js must export the delivery adapter');
 assert.ok(read('workbench.html').includes('connector-fields'), 'workbench must expose connector settings');
 assert.ok(read('workbench.html').includes('refresh-connectors'), 'workbench must expose connector status refresh');
+assert.ok(read('workbench.html').includes('footer-copyright') && read('workbench.html').includes('hlup.cn'), 'workbench footer must expose the shared hlup.cn copyright');
+for (const quick of ['data-quick="worklog"', 'data-quick="daily"', 'data-quick="weekly"', 'data-quick="settings"']) {
+  assert.ok(read('workbench.html').includes(quick), `workbench missing quick action ${quick}`);
+}
+assert.ok(read('workbench.html').includes("event.key === 'Enter'"), 'workbench must support keyboard worklog saving');
+assert.ok(read('index.js').includes("name: 'report_hub_append_worklog'"), 'index.js must register the append-worklog command tool');
+assert.ok(read('client.js').includes('ICON_DATA_URI') && read('icon.svg').includes('data:image/png;base64,'), 'sidebar and plugin icons must use the new embedded artwork');
+const mobileManifest = json('extensions/report-hub/manifest.json');
+assert.equal(mobileManifest.apiVersion, '1');
+assert.equal(mobileManifest.main, 'index.html');
+assert.equal(mobileManifest.entry.name, '日报周报');
+assert.equal(mobileManifest.entry.slot, 'normal');
+assert.ok(read('extensions/report-hub/index.html').includes('hlup.cn') && read('extensions/report-hub/index.html').includes('__dshHostFetch'), 'mobile extension must expose the footer and use the AI-HUB host bridge');
 
 const shots = json('screenshots.json');
 assert.ok(Array.isArray(shots) && shots.length >= 1 && shots.length <= 8);
