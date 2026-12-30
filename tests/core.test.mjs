@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHmac } from 'node:crypto';
-import { ReportHub, APP_META, getZonedParts, weekDatesFor, nextOccurrences, deliverToFeishu, deliverToDingTalk, deliverToWeCom } from '../core.js';
+import { ReportHub, APP_META, MAX_DELIVERY_MESSAGE_BYTES, buildBossReportMessage, getZonedParts, weekDatesFor, nextOccurrences, deliverToFeishu, deliverToDingTalk, deliverToWeCom } from '../core.js';
 
 function tempRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'report-hub-test-'));
@@ -31,6 +31,12 @@ function makeHub(overrides = {}) {
   calls.root = root;
   calls.hub = hub;
   return calls;
+}
+
+function reportDeliveryText(hub, report, name = '张三') {
+  const label = report.kind === 'weekly' ? '周报' : '日报';
+  const content = fs.readFileSync(path.join(hub.workspaceRoot, report.file), 'utf8').trim();
+  return `${name}的${label}已完成，请查看。\n\n${content}`;
 }
 
 test('timezone, ISO week, and next occurrences use Asia/Shanghai', () => {
@@ -64,7 +70,7 @@ test('daily completes independently, notifies employee, and only a demo send hap
   const approved = await hub.approveReport(result.report.id);
   assert.equal(approved.report.status, 'simulated');
   assert.equal(approved.report.delivery.channel, 'demo');
-  assert.equal(approved.report.delivery.preview, '张三的日报已完成，请查看。');
+  assert.equal(approved.report.delivery.preview, reportDeliveryText(hub, approved.report));
   assert.equal(send.length, 0);
   const repeated = await hub.approveReport(result.report.id);
   assert.equal(repeated.alreadySent, true);
@@ -84,7 +90,7 @@ test('weekly uses the configured Feishu webhook and is independent of daily', as
   const sent = await hub.approveReport(weekly.report.id);
   assert.equal(sent.report.status, 'sent');
   assert.equal(sent.report.delivery.channel, 'feishu-webhook');
-  assert.deepEqual(send, [{ webhook: 'https://open.feishu.cn/open-apis/bot/v2/hook/test-hook-123', text: '张三的周报已完成，请查看。' }]);
+  assert.deepEqual(send, [{ webhook: 'https://open.feishu.cn/open-apis/bot/v2/hook/test-hook-123', text: reportDeliveryText(hub, weekly.report) }]);
   const again = await hub.approveReport(weekly.report.id);
   assert.equal(again.alreadySent, true);
   assert.equal(send.length, 1);
@@ -226,7 +232,7 @@ test('DingTalk channel is selected explicitly, keeps credentials private, and se
   assert.equal(sent.report.delivery.messageId, 'ding-1');
   assert.deepEqual(ding, [{
     webhook: 'https://oapi.dingtalk.com/robot/send?access_token=secret-token',
-    text: '张三的日报已完成，请查看。',
+    text: reportDeliveryText(hub, generated.report),
     secret: 'SECtestsecret123',
   }]);
   assert.equal(feishuCalls, 0);
@@ -341,7 +347,7 @@ test('autoSend is pre-authorized, requires a configured channel, and sends immed
   assert.equal(generated.report.approvalSource, 'auto');
   assert.equal(generated.report.autoSent, true);
   assert.equal(ding.length, 1);
-  assert.equal(ding[0].text, '张三的日报已完成，请查看。');
+  assert.equal(ding[0].text, reportDeliveryText(hub, generated.report));
   let state = hub.getPublicState(clock.now);
   assert.equal(state.settings.autoSend, true);
   assert.equal(state.currentReports.daily.approvalSource, 'auto');
@@ -424,7 +430,7 @@ test('WeCom group robot works for pre-authorized auto delivery and validates err
   assert.equal(generated.report.approvalSource, 'auto');
   assert.equal(generated.report.delivery.channel, 'wecom-webhook');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].text, '张三的日报已完成，请查看。');
+  assert.equal(calls[0].text, reportDeliveryText(hub, generated.report));
   const state = hub.getPublicState(clock.now);
   assert.equal(state.deliveryMode, 'wecom-webhook');
   assert.equal(state.settings.notifyChannel, 'wecom');
@@ -486,7 +492,7 @@ test('DSH connector channel sends only after consent, supports test messages, an
     provider: 'dingtalk',
     target: '王总',
     kind: 'person',
-    text: '张三的日报已完成，请查看。',
+    text: reportDeliveryText(hub, generated.report),
   }]);
   const tested = await hub.sendChannelTest();
   assert.equal(tested.channel, 'dingtalk-connector');
@@ -548,7 +554,7 @@ test('Feishu connector auto-send retries with backoff and its reminder names the
     provider: 'feishu',
     target: '管理群',
     kind: 'group',
-    text: '张三的日报已完成，请查看。',
+    text: reportDeliveryText(hub, generated.report),
   });
 
   clock.now = new Date('2026-12-18T10:01:00+08:00');
@@ -561,6 +567,21 @@ test('Feishu connector auto-send retries with backoff and its reminder names the
   assert.equal(state.currentReports.daily.autoRetryCount, 0);
   assert.equal(state.notifications.some((n) => n.type === 'reminder'), false);
   assert.equal(state.notifications.filter((n) => n.type === 'completion').length, 1);
+});
+
+test('boss report messages keep the full body and truncate very long reports safely within the connector limit', () => {
+  const report = { employeeName: '张三', kind: 'daily' };
+  const header = '张三的日报已完成，请查看。';
+  const short = buildBossReportMessage(report, '## 今日完成\n- 完成测试与交付');
+  assert.equal(short, `${header}\n\n## 今日完成\n- 完成测试与交付`);
+  const huge = '## 今日完成\n' + '😀'.repeat(15000);
+  const long = buildBossReportMessage(report, huge);
+  assert.ok(Buffer.byteLength(long, 'utf8') <= MAX_DELIVERY_MESSAGE_BYTES);
+  assert.ok(long.startsWith(`${header}\n\n## 今日完成\n`));
+  assert.match(long, /报告较长，已截断；完整版请到日报周报工作台查看/);
+  assert.equal(Buffer.from(long, 'utf8').toString('utf8'), long, 'truncation must keep valid UTF-8');
+  const content = '## 今日完成\n- 完成测试与交付';
+  assert.equal(buildBossReportMessage({ employeeName: '张三', kind: 'weekly' }, content), `张三的周报已完成，请查看。\n\n${content}`);
 });
 
 test('connector settings validate target kind, provider limits, and auto-send requirements', () => {
@@ -614,7 +635,7 @@ test('appendWorklog preserves earlier notes for chat commands, and shared footer
   assert.match(text, /- 整理明日计划/);
   const state = hub.getPublicState(clock.now);
   assert.match(state.worklog.text, /完成项目评审/);
-  assert.equal(state.meta.version, '1.4.0');
+  assert.equal(state.meta.version, '1.4.1');
   assert.equal(state.meta.copyright, '© 2026 hlup.cn');
   assert.equal(APP_META.name, '日报周报工作台');
   assert.throws(() => hub.appendWorklog('2026-12-18', '   '), (err) => err.code === 'EMPTY_WORKLOG');
