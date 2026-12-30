@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ReportHub, HubError } from './core.js';
+import { ReportHub, HubError, APP_META } from './core.js';
 import { getConnectorStatuses } from './connectors.js';
 
 export const name = 'dsh-report-hub';
@@ -184,6 +184,27 @@ function registerReportTools(ctx, hub) {
       presentCall: () => ({ card: 'generic', title: '保存工作记录', kind: 'edit' }),
     },
     {
+      name: 'report_hub_append_worklog',
+      description: 'Append new work-log facts explicitly provided by the employee to reports/worklog/YYYY-MM-DD.md without overwriting earlier notes. Use this for conversational "记录/追加" commands and DSH chat shortcuts. Never invent facts. Appending a worklog does not complete a report, approve it, or send it. Use the employee\'s local date in Asia/Shanghai; omit date for today.',
+      parameters: {
+        type: 'object',
+        properties: {
+          date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Local date in YYYY-MM-DD. Omit for today.' },
+          text: { type: 'string', description: 'New work-log facts from the employee. Each non-empty line is appended as a bullet; existing notes are preserved.' },
+        },
+        required: ['text'],
+        additionalProperties: false,
+      },
+      output: objectOutput(),
+      execute: async (args) => {
+        const state = hub.getPublicState();
+        const date = args.date || state.worklog.date;
+        const saved = hub.appendWorklog(date, args.text);
+        return { appended: true, date: saved.date, characters: saved.text.length, file: `reports/worklog/${saved.date}.md` };
+      },
+      presentCall: () => ({ card: 'generic', title: '追加工作记录', kind: 'edit' }),
+    },
+    {
       name: 'report_hub_generate',
       description: 'Immediately generate and save the current daily or weekly report in the local report workbench using ONLY reports/worklog and this week\'s completed daily reports. Sending follows the employee\'s saved setting: if autoSend is enabled, the pre-authorized workbench sends after generating; otherwise the report waits for the employee to personally click Agree. This tool can never grant consent itself; report the returned status truthfully.',
       parameters: {
@@ -263,7 +284,7 @@ export function apply(ctx, config = {}) {
         return;
       }
       if (req.method === 'GET' && action === 'health') {
-        sendJson(res, 200, { ok: true, data: { status: 'ready', now: hub.now().toISOString() } });
+        sendJson(res, 200, { ok: true, data: { status: 'ready', now: hub.now().toISOString(), version: APP_META.version, copyright: APP_META.copyright } });
         return;
       }
       if (req.method === 'GET' && action === 'connectors/status') {
