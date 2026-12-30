@@ -16,7 +16,8 @@ test('package declares the optional AI-HUB extension, host data allow-list, and 
   assert.deepEqual(pkg.dshMobileDataServices, [{ service: 'dsh-report-hub', allow: ['/report-hub/api/'] }]);
   assert.ok(pkg.files.includes('extensions/**'), 'extensions directory must ship with the plugin');
   assert.equal(pkg.exports['./package.json'], './package.json', 'mobile extension scanning needs package.json exported');
-  assert.equal(pkg.version, '1.4.0');
+  assert.equal(pkg.version, '1.4.1');
+  assert.match(pkg.description, /日报周报插件/);
 });
 
 test('AI-HUB extension manifest is installable, self-contained, and exposes a right-sidebar entry', () => {
@@ -65,7 +66,15 @@ test('desktop quick actions, keyboard save, and dynamic footer copyright are pre
   assert.ok(html.includes("event.key === 'Enter'") && html.includes('saveWorklog();'), 'Ctrl/Cmd+Enter save handler missing');
   assert.ok(html.includes('id="footer-version"') && html.includes('id="footer-copyright"'));
   assert.ok(html.includes('hlup.cn'));
-  assert.ok(html.includes("meta.version || '1.4.0'") && html.includes("meta.copyright || '© 2026 hlup.cn'"), 'desktop footer must use shared metadata');
+  assert.ok(html.includes("meta.version || '1.4.1'") && html.includes("meta.copyright || '© 2026 hlup.cn'"), 'desktop footer must use shared metadata');
+  assert.ok(html.includes('对方会看到（通知 + 完整正文）'), 'desktop consent preview must disclose the full report body');
+  const client = read('client.js');
+  assert.equal(client.includes('dsh-rh-barTitle'), false, 'embedded panel bar must not render the duplicate title');
+  assert.ok(client.includes('dsh-rh-open') && client.includes('M14 4h6v6M20 4l-9 9'), 'embedded panel must render the styled external-link button');
+  assert.ok(client.includes('justify-content: flex-end'), 'the external-link button must be right-aligned');
+  const mobileHtml = read('extensions/report-hub/index.html');
+  assert.ok(mobileHtml.includes('对方会看到（通知 + 完整正文）'), 'mobile consent preview must disclose the full report body');
+  assert.ok(mobileHtml.includes("meta.version || '1.4.1'"));
 });
 
 test('skills document connector-independent quick commands and the append tool', () => {
